@@ -38,11 +38,67 @@
   #wallpaper {
     position: fixed; inset: 0; z-index: 0;
     background:
-      radial-gradient(ellipse 80% 60% at 15% 15%, rgba(37, 99, 235, 0.24), transparent 60%),
-      radial-gradient(ellipse 65% 55% at 85% 80%, rgba(14, 116, 144, 0.18), transparent 65%),
-      linear-gradient(160deg, #05080f 0%, #091222 55%, #060a14 100%);
-    background-size: cover; background-position: center;
+      radial-gradient(ellipse 80% 60% at 15% 15%, rgba(37, 99, 235, 0.28), transparent 60%),
+      radial-gradient(ellipse 65% 55% at 85% 80%, rgba(14, 165, 233, 0.22), transparent 65%),
+      linear-gradient(160deg, #04070e 0%, #091428 55%, #050913 100%);
+    background-size: 140% 140%; background-position: center;
+    animation: driftBg 22s ease-in-out infinite alternate;
     transition: filter 0.25s ease, background 0.35s ease;
+  }
+  @keyframes driftBg {
+    0% { background-position: 0% 20%; transform: scale(1); }
+    50% { background-position: 65% 50%; transform: scale(1.03); }
+    100% { background-position: 100% 80%; transform: scale(1.01); }
+  }
+  #wallpaper-veil {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 48%),
+      rgba(4, 8, 15, 0.38);
+    backdrop-filter: blur(var(--blur));
+  }
+
+  /* Welcome & Auth Gate */
+  #welcome-gate {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: radial-gradient(circle at 50% 20%, rgba(37, 99, 235, 0.26), rgba(3, 6, 12, 0.95) 72%);
+    backdrop-filter: blur(22px);
+    transition: opacity 0.32s cubic-bezier(.22,1,.36,1), transform 0.32s cubic-bezier(.22,1,.36,1), visibility 0.32s ease;
+  }
+  #welcome-gate.hidden { opacity: 0; transform: scale(0.985); visibility: hidden; pointer-events: none; }
+
+  .gate-card {
+    width: min(900px, 100%);
+    display: grid; grid-template-columns: 1.05fr 1fr;
+    background: linear-gradient(155deg, rgba(12, 22, 42, 0.92), rgba(6, 11, 21, 0.96));
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 22px;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(59, 130, 246, 0.14) inset;
+    overflow: hidden;
+    animation: cardRise 0.42s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes cardRise {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @media (max-width: 740px) { .gate-card { grid-template-columns: 1fr; } }
+  .gate-preview {
+    padding: 30px; border-right: 1px solid var(--border);
+    background:
+      radial-gradient(circle at 20% 15%, rgba(59, 130, 246, 0.22), transparent 55%),
+      linear-gradient(165deg, rgba(15, 29, 56, 0.78), rgba(5, 9, 17, 0.95));
+    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  }
+  .gate-form-col { padding: 30px; display: flex; flex-direction: column; gap: 18px; }
+  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 13px;
+    background: linear-gradient(145deg, #2563eb, #0f172a);
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #eff6ff;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
   }
   #wallpaper-veil {
     position: fixed; inset: 0; z-index: 1; pointer-events: none;
@@ -140,21 +196,22 @@
     overflow: hidden;
   }
   .desktop-icon {
-    position: absolute; width: 92px; padding: 8px 6px; border-radius: 10px;
+    position: absolute; width: 92px; padding: 8px 6px; border-radius: 12px;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    cursor: pointer; text-align: center; transition: background 0.12s;
+    cursor: pointer; text-align: center; transition: transform 0.16s ease, background 0.14s ease, border-color 0.14s ease;
     border: 1px solid transparent;
   }
-  .desktop-icon:hover { background: rgba(59, 130, 246, 0.14); border-color: rgba(147, 197, 253, 0.22); }
-  .desktop-icon.selected { background: rgba(59, 130, 246, 0.24); border-color: rgba(147, 197, 253, 0.48); }
+  .desktop-icon:hover { background: rgba(59, 130, 246, 0.16); border-color: rgba(147, 197, 253, 0.28); transform: translateY(-2px); }
+  .desktop-icon.selected { background: rgba(59, 130, 246, 0.25); border-color: rgba(147, 197, 253, 0.52); }
   .icon-glyph {
     width: var(--icon-size); height: var(--icon-size); border-radius: calc(var(--radius) * 0.9);
-    background: linear-gradient(160deg, rgba(23, 39, 68, 0.92), rgba(9, 16, 30, 0.95));
-    border: 1px solid var(--border-strong);
-    display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #bfdbfe;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(160deg, rgba(28, 49, 88, 0.95), rgba(8, 15, 28, 0.96));
+    border: 1px solid rgba(147, 197, 253, 0.26);
+    display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #dbeafe;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
     overflow: hidden;
   }
+  .icon-glyph svg { width: 56%; height: 56%; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
   .icon-label {
     font-size: 11.5px; line-height: 1.25; color: var(--text);
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
@@ -181,6 +238,11 @@
     border-radius: var(--radius); box-shadow: var(--shadow);
     backdrop-filter: blur(var(--blur));
     display: flex; flex-direction: column; overflow: hidden;
+    animation: winPop 0.2s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes winPop {
+    from { opacity: 0; transform: scale(0.965) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
   }
   .window.maximized {
     left: 8px !important; top: 8px !important;
@@ -864,25 +926,25 @@
     function renderDesktopIcons() {
       const desk = document.getElementById("desktop");
       desk.innerHTML = "";
+      const svgMap = {
+        "system-extractor": `<svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m7.5 4.27 9 5.15"/><path d="M12 12v10"/></svg>`,
+        "system-importer": `<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16.5" cy="11" r="1"/><circle cx="18.5" cy="13" r="1"/></svg>`,
+        "system-vault": `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M16.5 7.5 18 6"/></svg>`,
+        "system-chat": `<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+        "system-settings": `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+        "system-profile": `<svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>`,
+        "game": `<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+        "app": `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+        "doc": `<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`,
+        "image": `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`
+      };
       for (const item of state.memory.desktopItems) {
         const el = document.createElement("div");
         el.className = "desktop-icon" + (state.selectedIconId === item.id ? " selected" : "");
         el.style.left = `${item.x}px`;
         el.style.top = `${item.y}px`;
-        const glyphMap = {
-          "system-extractor": "ZIP",
-          "system-importer": "PLY",
-          "system-vault": "P2P",
-          "system-chat": "CHT",
-          "system-settings": "CFG",
-          "system-profile": "USR",
-          "game": "GM",
-          "app": "APP",
-          "doc": "TXT",
-          "image": "IMG"
-        };
-        el.innerHTML = `<div class="icon-glyph">${glyphMap[item.kind] || "FILE"}</div><div class="icon-label">${escapeHtml(item.name)}</div>`;
-
+        const glyph = svgMap[item.kind] || svgMap.doc;
+        el.innerHTML = `<div class="icon-glyph">${glyph}</div><div class="icon-label">${escapeHtml(item.name)}</div>`;
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           state.selectedIconId = item.id;
@@ -951,13 +1013,15 @@
         const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
         createWindow({
           title: item.name,
-          width: 680,
-          height: 460,
+          width: 720,
+          height: 490,
           flush: true,
           render: (body) => {
             const ifr = document.createElement("iframe");
             ifr.className = "sandbox-frame";
-            ifr.sandbox = "allow-scripts allow-same-origin";
+            // Allow pointer lock & fullscreen inside first-person game iframes
+            ifr.setAttribute("allow", "pointer-lock; fullscreen; autoplay");
+            ifr.sandbox = "allow-scripts allow-same-origin allow-pointer-lock allow-modals";
             ifr.src = url;
             body.appendChild(ifr);
           }
