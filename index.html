@@ -6,1926 +6,1242 @@
 <title>Deskflop OS</title>
 <style>
   :root {
-    --bg-0: #05080f;
-    --bg-1: #09101d;
-    --bg-2: #0e192c;
-    --panel: rgba(11, 19, 34, 0.82);
-    --panel-solid: #0d1627;
-    --border: rgba(120, 162, 218, 0.18);
-    --border-strong: rgba(120, 162, 218, 0.34);
-    --text: #eaf0f8;
-    --muted: #8fa3bd;
     --accent: #3b82f6;
-    --accent-soft: rgba(59, 130, 246, 0.18);
-    --danger: #ef4444;
-    --ok: #22c55e;
+    --accent-2: #06b6d4;
+    --bg: #050914;
+    --panel: rgba(9, 16, 32, 0.78);
+    --panel-strong: rgba(8, 14, 28, 0.92);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
     --blur: 16px;
     --radius: 12px;
-    --ui-scale: 1;
-    --icon-size: 44px;
-    --shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    --font: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    --icon-size: 46px;
+    --ss5-filter: contrast(1.18) saturate(1.28) brightness(1.06);
+    --ss5-vignette: 0.25;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg-0); color: var(--text); font-family: var(--font);
-    -webkit-font-smoothing: antialiased; user-select: none;
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   }
 
-  /* Wallpaper & Atmosphere */
+  /* Animated Wallpaper + Aurora Layer */
   #wallpaper {
     position: fixed; inset: 0; z-index: 0;
     background:
-      radial-gradient(ellipse 80% 60% at 15% 15%, rgba(37, 99, 235, 0.28), transparent 60%),
-      radial-gradient(ellipse 65% 55% at 85% 80%, rgba(14, 165, 233, 0.22), transparent 65%),
-      linear-gradient(160deg, #04070e 0%, #091428 55%, #050913 100%);
-    background-size: 140% 140%; background-position: center;
-    animation: driftBg 22s ease-in-out infinite alternate;
-    transition: filter 0.25s ease, background 0.35s ease;
+      radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.28), transparent 45%),
+      radial-gradient(circle at 82% 78%, rgba(6, 182, 212, 0.22), transparent 50%),
+      linear-gradient(145deg, #040711 0%, #091328 52%, #050a16 100%);
+    background-size: cover; background-position: center;
+    transition: background 0.35s ease, filter 0.35s ease;
   }
-  @keyframes driftBg {
-    0% { background-position: 0% 20%; transform: scale(1); }
-    50% { background-position: 65% 50%; transform: scale(1.03); }
-    100% { background-position: 100% 80%; transform: scale(1.01); }
+  #wallpaper::after {
+    content: ""; position: absolute; inset: -20%;
+    background: conic-gradient(from 120deg at 50% 50%, rgba(59,130,246,0.12), rgba(168,85,247,0.08), rgba(6,182,212,0.14), rgba(59,130,246,0.12));
+    filter: blur(80px);
+    animation: auroraSpin 26s linear infinite;
+    pointer-events: none;
   }
-  #wallpaper-veil {
-    position: fixed; inset: 0; z-index: 1; pointer-events: none;
-    background:
-      radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 48%),
-      rgba(4, 8, 15, 0.38);
-    backdrop-filter: blur(var(--blur));
+  @keyframes auroraSpin {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.08); }
+    100% { transform: rotate(360deg) scale(1); }
   }
 
-  /* Welcome & Auth Gate */
+  /* Boot Screen */
+  #boot-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: radial-gradient(circle at 50% 40%, #0d1c3d, #03060d 75%);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+  #boot-screen.done { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  .boot-logo {
+    width: 78px; height: 78px; border-radius: 22px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, rgba(59,130,246,0.28), rgba(6,182,212,0.22));
+    border: 1px solid rgba(125,211,252,0.45);
+    box-shadow: 0 0 45px rgba(59,130,246,0.35);
+    animation: pulseGlow 2s ease-in-out infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 28px rgba(59,130,246,0.3); }
+    50% { box-shadow: 0 0 58px rgba(6,182,212,0.55); }
+  }
+  .boot-title { font-size: 26px; font-weight: 700; letter-spacing: 0.08em; }
+  .boot-bar { width: 260px; height: 6px; border-radius: 999px; background: rgba(148,163,184,0.18); overflow: hidden; }
+  .boot-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s ease; }
+  .boot-status { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Welcome / Login Gate */
   #welcome-gate {
-    position: fixed; inset: 0; z-index: 1000;
-    display: flex; align-items: center; justify-content: center; padding: 24px;
-    background: radial-gradient(circle at 50% 20%, rgba(37, 99, 235, 0.26), rgba(3, 6, 12, 0.95) 72%);
-    backdrop-filter: blur(22px);
-    transition: opacity 0.32s cubic-bezier(.22,1,.36,1), transform 0.32s cubic-bezier(.22,1,.36,1), visibility 0.32s ease;
+    position: fixed; inset: 0; z-index: 5000;
+    display: grid; place-items: center; padding: 24px;
+    background: rgba(3, 7, 16, 0.72); backdrop-filter: blur(14px);
+    transition: opacity 0.35s ease;
   }
-  #welcome-gate.hidden { opacity: 0; transform: scale(0.985); visibility: hidden; pointer-events: none; }
-
+  #welcome-gate.hidden { opacity: 0; pointer-events: none; }
   .gate-card {
-    width: min(900px, 100%);
-    display: grid; grid-template-columns: 1.05fr 1fr;
-    background: linear-gradient(155deg, rgba(12, 22, 42, 0.92), rgba(6, 11, 21, 0.96));
-    border: 1px solid rgba(125, 211, 252, 0.28);
-    border-radius: 22px;
-    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(59, 130, 246, 0.14) inset;
-    overflow: hidden;
-    animation: cardRise 0.42s cubic-bezier(.22,1,.36,1);
+    width: min(920px, 100%); display: grid; grid-template-columns: 1.05fr 1fr;
+    border-radius: 20px; overflow: hidden;
+    background: var(--panel-strong); border: 1px solid var(--border);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.65);
+    animation: cardIn 0.4s cubic-bezier(0.16,1,0.3,1);
   }
-  @keyframes cardRise {
-    from { opacity: 0; transform: translateY(14px) scale(0.985); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.98); }
+    to { opacity: 1; transform: none; }
   }
-  @media (max-width: 740px) { .gate-card { grid-template-columns: 1fr; } }
-  .gate-preview {
-    padding: 30px; border-right: 1px solid var(--border);
-    background:
-      radial-gradient(circle at 20% 15%, rgba(59, 130, 246, 0.22), transparent 55%),
-      linear-gradient(165deg, rgba(15, 29, 56, 0.78), rgba(5, 9, 17, 0.95));
-    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  @media (max-width: 780px) { .gate-card { grid-template-columns: 1fr; } }
+  .gate-hero {
+    padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    background: linear-gradient(160deg, rgba(59,130,246,0.22), rgba(6,182,212,0.08) 60%, transparent);
+    border-right: 1px solid var(--border);
   }
-  .gate-form-col { padding: 30px; display: flex; flex-direction: column; gap: 18px; }
-  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-mark {
-    width: 44px; height: 44px; border-radius: 13px;
-    background: linear-gradient(145deg, #2563eb, #0f172a);
-    border: 1px solid rgba(147, 197, 253, 0.45);
-    display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #eff6ff;
-    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+  .gate-hero h1 { font-size: 32px; letter-spacing: -0.02em; }
+  .gate-hero p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .mem-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow: auto; }
+  .mem-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148,163,184,0.16);
+    cursor: pointer; transition: border-color 0.15s, transform 0.15s;
   }
-  #wallpaper-veil {
-    position: fixed; inset: 0; z-index: 1; pointer-events: none;
-    background: rgba(4, 8, 15, 0.35);
-    backdrop-filter: blur(var(--blur));
+  .mem-item:hover { border-color: var(--accent); transform: translateX(2px); }
+  .gate-form { padding: 32px; display: flex; flex-direction: column; gap: 14px; }
+  .tabs { display: flex; gap: 6px; background: rgba(15,23,42,0.7); padding: 4px; border-radius: 10px; }
+  .tab {
+    flex: 1; padding: 8px; border: 0; border-radius: 8px; background: transparent;
+    color: var(--muted); font-weight: 600; cursor: pointer;
   }
+  .tab.active { background: var(--accent); color: #fff; }
 
-  /* Welcome & Auth Gate */
-  #welcome-gate {
-    position: fixed; inset: 0; z-index: 1000;
-    display: flex; align-items: center; justify-content: center; padding: 24px;
-    background: radial-gradient(circle at 50% 25%, rgba(30, 64, 175, 0.22), rgba(4, 7, 13, 0.94) 70%);
-    backdrop-filter: blur(18px);
-    transition: opacity 0.28s ease, visibility 0.28s ease;
-  }
-  #welcome-gate.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-
-  .gate-card {
-    width: min(860px, 100%);
-    display: grid; grid-template-columns: 1.05fr 1fr;
-    background: var(--panel);
-    border: 1px solid var(--border-strong);
-    border-radius: 20px;
-    box-shadow: var(--shadow);
-    overflow: hidden;
-  }
-  @media (max-width: 740px) { .gate-card { grid-template-columns: 1fr; } }
-  .gate-preview {
-    padding: 28px; border-right: 1px solid var(--border);
-    background: linear-gradient(165deg, rgba(15, 29, 56, 0.72), rgba(5, 9, 17, 0.92));
-    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
-  }
-  .gate-form-col { padding: 28px; display: flex; flex-direction: column; gap: 18px; }
-  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-mark {
-    width: 40px; height: 40px; border-radius: 11px;
-    background: linear-gradient(145deg, #1d4ed8, #0f172a);
-    border: 1px solid rgba(147, 197, 253, 0.35);
-    display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #dbeafe;
-  }
-  .brand h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
-  .brand p { font-size: 12px; color: var(--muted); }
-  .pill {
-    font-size: 11px; padding: 5px 10px; border-radius: 999px;
-    border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); color: var(--muted);
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
-  .dot.warn { background: #f59e0b; }
-
-  .tabs {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    background: rgba(5, 9, 17, 0.7); padding: 4px; border-radius: 10px; border: 1px solid var(--border);
-  }
-  .tab-btn {
-    padding: 8px 10px; border-radius: 8px; border: none; background: transparent;
-    color: var(--muted); font-size: 13px; font-weight: 550; cursor: pointer; transition: 0.15s;
-  }
-  .tab-btn.active { background: var(--accent-soft); color: var(--text); border: 1px solid rgba(59, 130, 246, 0.35); }
-
-  .form-grid { display: flex; flex-direction: column; gap: 12px; }
-  label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-  input, textarea, select {
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+  input, select, textarea {
     width: 100%; padding: 10px 12px; border-radius: 10px;
-    border: 1px solid var(--border); background: rgba(5, 9, 18, 0.85);
-    color: var(--text); font-family: var(--font); font-size: 13px; outline: none;
+    border: 1px solid var(--border); background: rgba(15,23,42,0.82);
+    color: var(--text); font-size: 13px; outline: none;
   }
-  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 
   .btn {
-    padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
-    background: rgba(15, 25, 44, 0.9); color: var(--text); font-size: 13px; font-weight: 600;
-    cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(15,23,42,0.82); color: var(--text); font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s;
   }
-  .btn:hover { border-color: var(--border-strong); background: rgba(24, 39, 68, 0.95); }
-  .btn.primary { background: var(--accent); border-color: rgba(147, 197, 253, 0.45); color: #fff; }
-  .btn.primary:hover { background: #2563eb; }
-  .btn.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
-  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .grow { flex: 1; }
-
-  .memory-list { display: flex; flex-direction: column; gap: 8px; max-height: 170px; overflow: auto; }
-  .memory-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
-    background: rgba(6, 11, 21, 0.72); cursor: pointer;
-  }
-  .memory-item:hover { border-color: var(--accent); }
+  .btn:hover { background: rgba(30,41,59,0.95); border-color: rgba(148,163,184,0.4); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), #2563eb); border-color: transparent; color: #fff; }
+  .btn.ghost { background: transparent; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
   /* Desktop Base Area */
   #desktop {
-    position: fixed; inset: 0 0 48px 0; z-index: 2;
-    overflow: hidden;
+    position: relative; z-index: 1; width: 100%; height: 100%;
+    padding: 20px 20px 84px;
+    display: grid; grid-template-columns: repeat(auto-fill, 96px); grid-auto-rows: 104px;
+    gap: 10px; align-content: start;
   }
-  .desktop-icon {
-    position: absolute; width: 92px; padding: 8px 6px; border-radius: 12px;
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    cursor: pointer; text-align: center; transition: transform 0.16s ease, background 0.14s ease, border-color 0.14s ease;
-    border: 1px solid transparent;
+  body.dock-top #desktop { padding: 72px 20px 24px; }
+  .desk-icon {
+    width: 96px; height: 104px; padding: 8px 6px; border-radius: var(--radius);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px;
+    cursor: pointer; text-align: center; border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
   }
-  .desktop-icon:hover { background: rgba(59, 130, 246, 0.16); border-color: rgba(147, 197, 253, 0.28); transform: translateY(-2px); }
-  .desktop-icon.selected { background: rgba(59, 130, 246, 0.25); border-color: rgba(147, 197, 253, 0.52); }
-  .icon-glyph {
+  .desk-icon:hover { background: rgba(255,255,255,0.08); border-color: rgba(148,163,184,0.22); transform: translateY(-2px); }
+  .desk-badge {
     width: var(--icon-size); height: var(--icon-size); border-radius: calc(var(--radius) * 0.9);
-    background: linear-gradient(160deg, rgba(28, 49, 88, 0.95), rgba(8, 15, 28, 0.96));
-    border: 1px solid rgba(147, 197, 253, 0.26);
-    display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #dbeafe;
-    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
-    overflow: hidden;
+    display: grid; place-items: center;
+    background: linear-gradient(145deg, rgba(59,130,246,0.26), rgba(6,182,212,0.16));
+    border: 1px solid rgba(148,163,184,0.28);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.32);
   }
-  .icon-glyph svg { width: 56%; height: 56%; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
-  .icon-label {
-    font-size: 11.5px; line-height: 1.25; color: var(--text);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-    word-break: break-word; max-width: 84px;
-  }
-
-  /* Context Menu */
-  #context-menu {
-    position: fixed; z-index: 900; min-width: 195px; padding: 6px;
-    border-radius: 11px; background: var(--panel-solid); border: 1px solid var(--border-strong);
-    box-shadow: var(--shadow); display: none; flex-direction: column; gap: 2px;
-  }
-  .ctx-item {
-    padding: 8px 11px; border-radius: 8px; font-size: 12.5px; color: var(--text);
-    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-  }
-  .ctx-item:hover { background: var(--accent-soft); }
-  .ctx-sep { height: 1px; background: var(--border); margin: 4px 0; }
+  .desk-badge svg { width: 56%; height: 56%; stroke: #e2e8f0; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .desk-label { font-size: 11.5px; line-height: 1.25; color: #f8fafc; text-shadow: 0 2px 8px rgba(0,0,0,0.85); word-break: break-word; }
 
   /* Windows */
-  .window {
-    position: absolute; min-width: 340px; min-height: 220px;
-    background: var(--panel); border: 1px solid var(--border-strong);
-    border-radius: var(--radius); box-shadow: var(--shadow);
+  #windows { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  .win {
+    position: absolute; pointer-events: auto; min-width: 340px; min-height: 240px;
+    display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden;
+    background: var(--panel); border: 1px solid var(--border);
     backdrop-filter: blur(var(--blur));
-    display: flex; flex-direction: column; overflow: hidden;
-    animation: winPop 0.2s cubic-bezier(.22,1,.36,1);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.58);
+    animation: winOpen 0.2s cubic-bezier(0.16,1,0.3,1);
   }
-  @keyframes winPop {
-    from { opacity: 0; transform: scale(0.965) translateY(6px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
-  }
-  .window.maximized {
-    left: 8px !important; top: 8px !important;
-    width: calc(100% - 16px) !important; height: calc(100% - 16px) !important;
-  }
+  @keyframes winOpen { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+  .win.maximized { left: 10px !important; top: 10px !important; width: calc(100vw - 20px) !important; height: calc(100vh - 82px) !important; }
+  body.dock-top .win.maximized { top: 64px !important; }
   .win-bar {
-    height: 38px; padding: 0 12px; background: rgba(6, 11, 20, 0.78);
-    border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    cursor: grab;
+    height: 40px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(15,23,42,0.75); border-bottom: 1px solid var(--border); cursor: grab;
   }
-  .win-bar:active { cursor: grabbing; }
-  .win-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .win-controls { display: flex; gap: 6px; }
+  .win-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .win-controls { display: flex; gap: 5px; }
   .win-btn {
-    width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--border);
-    background: rgba(15, 25, 44, 0.7); color: var(--muted); font-size: 12px; cursor: pointer;
+    width: 26px; height: 24px; border-radius: 7px; border: 1px solid var(--border);
+    background: rgba(30,41,59,0.7); color: var(--text); font-size: 12px; cursor: pointer;
   }
-  .win-btn:hover { color: var(--text); border-color: var(--border-strong); }
-  .win-btn.close:hover { background: rgba(239, 68, 68, 0.25); color: #fecaca; }
-  .win-body { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  .win-body.flush { padding: 0; overflow: hidden; }
-  .win-resize {
-    position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize;
+  .win-btn:hover { background: var(--accent); border-color: transparent; }
+  .win-body { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+
+  /* DESKLOP SS5 Game Enhancer */
+  .ss5-stage {
+    position: relative; width: 100%; height: 100%; min-height: 260px; border-radius: 10px; overflow: hidden;
+    background: #000;
+  }
+  .ss5-stage iframe {
+    width: 100%; height: 100%; border: 0; display: block;
+    filter: var(--ss5-filter);
+    transition: filter 0.2s ease;
+  }
+  .ss5-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle, transparent 58%, rgba(0,0,0,var(--ss5-vignette)) 100%);
+  }
+  .ss5-hud {
+    position: absolute; top: 10px; left: 10px; pointer-events: none;
+    padding: 5px 9px; border-radius: 8px; font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(56, 189, 248, 0.45); color: #7dd3fc;
   }
 
-  /* Taskbar & Menus */
+  /* Taskbar / Dock */
   #taskbar {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 48px; z-index: 500;
-    background: rgba(6, 11, 20, 0.86); border-top: 1px solid var(--border);
-    backdrop-filter: blur(var(--blur));
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 40;
+    height: 54px; padding: 0 10px; border-radius: 16px;
+    display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 24px);
+    background: var(--panel-strong); border: 1px solid var(--border);
+    backdrop-filter: blur(var(--blur)); box-shadow: 0 16px 45px rgba(0,0,0,0.55);
   }
-  #taskbar.dock-top { top: 0; bottom: auto; border-top: none; border-bottom: 1px solid var(--border); }
-  #desktop.dock-top-pad { inset: 48px 0 0 0; }
-  .task-tasks { display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 50vw; }
-  .task-chip {
-    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
-    background: rgba(15, 25, 44, 0.72); color: var(--muted); font-size: 12px;
+  body.dock-top #taskbar { bottom: auto; top: 12px; }
+  .task-item {
+    padding: 6px 10px; border-radius: 10px; border: 1px solid transparent;
+    background: rgba(15,23,42,0.55); color: var(--text); font-size: 12px; font-weight: 600;
     cursor: pointer; white-space: nowrap;
   }
-  .task-chip.active { background: var(--accent-soft); border-color: rgba(59, 130, 246, 0.5); color: var(--text); }
+  .task-item.active { border-color: var(--accent); background: rgba(59,130,246,0.22); }
+  .task-sep { width: 1px; height: 24px; background: var(--border); margin: 0 2px; }
 
-  #sys-menu {
-    position: fixed; right: 10px; bottom: 56px; width: 270px; z-index: 920;
-    background: var(--panel-solid); border: 1px solid var(--border-strong);
-    border-radius: 14px; box-shadow: var(--shadow); padding: 12px;
-    display: none; flex-direction: column; gap: 6px;
+  /* Menus & Cards */
+  .menu-pop {
+    position: fixed; z-index: 60; min-width: 240px; padding: 8px; border-radius: 14px;
+    background: var(--panel-strong); border: 1px solid var(--border); backdrop-filter: blur(20px);
+    box-shadow: 0 22px 60px rgba(0,0,0,0.65); display: none; flex-direction: column; gap: 4px;
   }
-  .sys-head { padding: 6px 8px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
-  .sys-head strong { display: block; font-size: 14px; }
-  .sys-head span { font-size: 11.5px; color: var(--muted); }
-
-  /* App helpers */
-  .dropzone {
-    border: 1.5px dashed var(--border-strong); border-radius: 12px;
-    padding: 20px; text-align: center; background: rgba(6, 12, 23, 0.65);
-    transition: 0.15s; cursor: pointer;
+  .menu-pop.open { display: flex; }
+  .menu-item {
+    padding: 9px 12px; border-radius: 9px; border: 0; background: transparent;
+    color: var(--text); text-align: left; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
   }
-  .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+  .menu-item:hover { background: rgba(59,130,246,0.22); }
   .card {
-    border: 1px solid var(--border); border-radius: 11px; padding: 12px;
-    background: rgba(6, 12, 23, 0.68); display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; border-radius: 10px; background: rgba(15,23,42,0.68);
+    border: 1px solid rgba(148,163,184,0.16); display: flex; flex-direction: column; gap: 8px;
   }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .dropzone {
+    border: 2px dashed rgba(125,211,252,0.38); border-radius: 12px; padding: 22px;
+    text-align: center; cursor: pointer; background: rgba(15,23,42,0.45);
+  }
+  .dropzone.drag { border-color: var(--accent-2); background: rgba(6,182,212,0.14); }
   .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .swatch {
-    width: 66px; height: 42px; border-radius: 8px; border: 2px solid transparent; cursor: pointer;
+  .swatch { width: 42px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+  .swatch.active { border-color: #fff; }
+  .chat-feed { flex: 1; min-height: 180px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+  .chat-msg { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(15,23,42,0.72); }
+  .chat-pfp { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: rgba(59,130,246,0.25); display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #cbd5e1; }
+  #toast {
+    position: fixed; right: 18px; top: 18px; z-index: 9000;
+    padding: 10px 14px; border-radius: 10px; background: rgba(9,16,32,0.94);
+    border: 1px solid var(--accent); color: #fff; font-size: 12.5px;
+    opacity: 0; transform: translateY(-8px); transition: 0.2s; pointer-events: none;
   }
-  .swatch.active { border-color: var(--accent); }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; color: var(--muted); }
-  .toast-wrap { position: fixed; top: 14px; right: 14px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
-  .toast {
-    padding: 10px 14px; border-radius: 10px; background: var(--panel-solid);
-    border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 12.5px;
-  }
-  iframe.sandbox-frame { width: 100%; height: 100%; border: none; background: #070c16; }
-  .pfp-avatar {
-    width: 34px; height: 34px; border-radius: 999px; object-fit: cover;
-    border: 1px solid var(--border-strong); background: #0e192c;
-    display: grid; place-items: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
-  }
-  .chat-msg { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(6, 12, 23, 0.55); border: 1px solid var(--border); }
-  .chat-feed { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  #toast.show { opacity: 1; transform: none; }
 </style>
 </head>
 <body>
   <div id="wallpaper"></div>
-  <div id="wallpaper-veil"></div>
+
+  <!-- Boot Screen -->
+  <div id="boot-screen">
+    <div class="boot-logo">
+      <svg width="42" height="42" viewBox="0 0 24 24" stroke="#7dd3fc" fill="none" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8M12 8v8"/>
+      </svg>
+    </div>
+    <div class="boot-title">DESKFLOP OS</div>
+    <div class="boot-bar"><div class="boot-fill" id="boot-fill"></div></div>
+    <div class="boot-status" id="boot-status">Mounting IndexedDB &amp; P2P Vault...</div>
+  </div>
 
   <!-- Welcome / Login Gate -->
-  <section id="welcome-gate" aria-label="Welcome to Deskflop OS">
+  <div id="welcome-gate">
     <div class="gate-card">
-      <div class="gate-preview">
+      <div class="gate-hero">
         <div>
-          <div class="brand">
-            <div class="brand-mark">DF</div>
-            <div>
-              <h1>Deskflop OS</h1>
-              <p>Minimalist Browser OS • Firebase RTDB Chat • P2P Vault</p>
-            </div>
-          </div>
-          <div class="card" style="margin-top:18px;">
-            <strong style="font-size:12.5px;">Live Login Preview</strong>
-            <div class="row" style="align-items:center;">
-              <div class="pfp-avatar" id="gate-pfp-preview">DF</div>
-              <div>
-                <div style="font-size:13px;font-weight:600;" id="gate-preview-name">Friend Session</div>
-                <div class="mono" id="gate-preview-accent">Accent #3b82f6 • Dock Bottom</div>
-              </div>
-            </div>
-            <label style="margin-top:4px;">Preview Wallpaper Preset
-              <select id="gate-wp-select">
-                <option value="abyss">Abyssal Navy</option>
-                <option value="midnight-grid">Cobalt Dusk</option>
-                <option value="obsidian">Obsidian Slate</option>
-                <option value="aurora-blue">Deep Horizon</option>
-              </select>
-            </label>
-          </div>
+          <span class="mono" style="color:#7dd3fc;">WEB OS • SS5 ENHANCED</span>
+          <h1 style="margin-top:8px;">Deskflop OS</h1>
+          <p style="margin-top:8px;">Persistent browser memory, Firebase Realtime Chat, File Extractor onto the desktop base area, Game Uploader with pointer-lock, P2P Vault Store, and DESKLOP SS5 3D enhancement.</p>
         </div>
-        <div class="pill" id="auth-status-pill">
-          <span class="dot warn" id="auth-dot"></span>
-          <span id="auth-status-text">Checking Firebase...</span>
+        <div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#cbd5e1;">Saved Browser Memories</div>
+          <div class="mem-list" id="saved-memories"></div>
         </div>
       </div>
-
-      <div class="gate-form-col">
+      <div class="gate-form">
         <div class="tabs">
-          <button class="tab-btn active" data-gate-tab="welcome">Welcome</button>
-          <button class="tab-btn" data-gate-tab="signin">Sign In</button>
-          <button class="tab-btn" data-gate-tab="signup">Create Account</button>
+          <button type="button" class="tab active" id="tab-login">Sign In</button>
+          <button type="button" class="tab" id="tab-signup">Create Account</button>
         </div>
-
-        <div id="gate-pane-welcome" class="form-grid">
-          <p style="font-size:13px;color:var(--muted);line-height:1.5;">
-            Restore a saved user memory from this browser or enter as a guest. Wallpapers, PFP, chat rooms, extracted desktop files, uploaded games, and P2P Vault items persist automatically.
-          </p>
-          <div class="memory-list" id="saved-memories"></div>
-          <div class="row">
-            <button class="btn primary grow" id="btn-enter-guest">Enter as Guest</button>
-            <button class="btn" id="btn-quick-signin">Sign In</button>
-          </div>
+        <form id="auth-form" style="display:flex;flex-direction:column;gap:12px;">
+          <label>Handle / Username
+            <input type="text" id="auth-handle" placeholder="friend_name" required />
+          </label>
+          <label id="email-wrap">Email (optional for local/Firebase)
+            <input type="email" id="auth-email" placeholder="you@example.com" />
+          </label>
+          <label>Passcode / Password
+            <input type="password" id="auth-pass" placeholder="••••••••" />
+          </label>
+          <button type="submit" class="btn primary" id="auth-submit">Enter Deskflop OS</button>
+        </form>
+        <div class="row">
+          <button type="button" class="btn" style="flex:1;" id="btn-guest">Continue as Guest</button>
+          <button type="button" class="btn ghost" id="btn-fullscreen-gate">Fullscreen</button>
         </div>
-
-        <form id="gate-pane-signin" class="form-grid" style="display:none;">
-          <label>Email or Local Handle
-            <input type="text" id="login-identifier" placeholder="friend@deskflop.local or alex" required />
-          </label>
-          <label>Password (optional for local handle)
-            <input type="password" id="login-password" placeholder="••••••••" />
-          </label>
-          <div class="row">
-            <button class="btn primary grow" type="submit">Sign In &amp; Restore Memory</button>
-          </div>
-        </form>
-
-        <form id="gate-pane-signup" class="form-grid" style="display:none;">
-          <label>Display Handle
-            <input type="text" id="reg-handle" placeholder="alex" required />
-          </label>
-          <label>Email (for Firebase Auth if online)
-            <input type="email" id="reg-email" placeholder="alex@example.com" />
-          </label>
-          <label>Password
-            <input type="password" id="reg-password" placeholder="At least 6 characters" />
-          </label>
-          <label>Profile Picture (PFP)
-            <input type="file" id="reg-pfp" accept="image/*" />
-          </label>
-          <div class="row">
-            <button class="btn primary grow" type="submit">Create Profile &amp; Enter</button>
-          </div>
-        </form>
+        <div class="mono" id="firebase-status">Firebase: Initializing...</div>
       </div>
     </div>
-  </section>
+  </div>
 
   <!-- Desktop Base Area -->
-  <main id="desktop" tabindex="0"></main>
+  <main id="desktop" aria-label="Desktop"></main>
 
-  <!-- Context Menu -->
-  <div id="context-menu">
-    <div class="ctx-item" data-ctx="extractor">Open File Extractor</div>
-    <div class="ctx-item" data-ctx="importer">Import Game Bundle</div>
-    <div class="ctx-item" data-ctx="store">Open Store &amp; P2P Vault</div>
-    <div class="ctx-item" data-ctx="chat">Open Realtime Chat</div>
-    <div class="ctx-sep"></div>
-    <div class="ctx-item" data-ctx="settings">Customize Background</div>
-    <div class="ctx-item" data-ctx="arrange">Arrange Desktop Icons</div>
-    <div class="ctx-sep"></div>
-    <div class="ctx-item" data-ctx="lock">Lock Session</div>
+  <!-- Floating Windows -->
+  <section id="windows" aria-label="Windows"></section>
+
+  <!-- Taskbar / Dock -->
+  <nav id="taskbar" aria-label="Taskbar">
+    <button type="button" class="task-item active" id="btn-start">Deskflop</button>
+    <div class="task-sep"></div>
+    <div id="task-windows" class="row" style="gap:5px;flex-wrap:nowrap;"></div>
+    <div class="task-sep"></div>
+    <button type="button" class="task-item" id="btn-quick-chat">Chat</button>
+    <button type="button" class="task-item" id="btn-quick-ss5">SS5</button>
+    <button type="button" class="task-item" id="btn-sys-menu">Account</button>
+  </nav>
+
+  <!-- Start Menu -->
+  <div class="menu-pop" id="start-menu">
+    <button class="menu-item" data-open="extractor">File Extractor</button>
+    <button class="menu-item" data-open="importer">Game Uploader</button>
+    <button class="menu-item" data-open="vault">P2P Vault Store</button>
+    <button class="menu-item" data-open="chat">Realtime Chat</button>
+    <button class="menu-item" data-open="ss5">DESKLOP SS5 Enhancer</button>
+    <button class="menu-item" data-open="settings">Settings &amp; Wallpaper</button>
+    <button class="menu-item" data-open="profile">Profile &amp; PFP</button>
   </div>
-
-  <!-- Taskbar -->
-  <footer id="taskbar">
-    <div class="task-left">
-      <button class="btn sm primary" id="btn-launcher">Deskflop</button>
-      <div class="task-tasks" id="task-list"></div>
-    </div>
-    <div class="task-right">
-      <span class="pill" id="vault-pill">Vault: 0</span>
-      <button class="btn sm" id="btn-quick-chat">Chat</button>
-      <button class="btn sm" id="btn-sys-menu">Account</button>
-      <span class="mono" id="clock">00:00</span>
-    </div>
-  </footer>
 
   <!-- Account / Sign Out Menu -->
-  <div id="sys-menu">
-    <div class="sys-head">
-      <strong id="sys-user-name">Guest</strong>
-      <span id="sys-user-meta">local:guest</span>
+  <div class="menu-pop" id="sys-menu">
+    <div class="card" style="margin-bottom:4px;">
+      <strong id="sys-user">Guest</strong>
+      <span class="mono" id="sys-meta">Local + Sync</span>
     </div>
-    <button class="btn sm" data-open="profile">Profile &amp; PFP</button>
-    <button class="btn sm" data-open="chat">Realtime Chat</button>
-    <button class="btn sm" data-open="settings">Settings &amp; OS Customizer</button>
-    <button class="btn sm" data-open="extractor">File Extractor</button>
-    <button class="btn sm" data-open="importer">Game Uploader</button>
-    <button class="btn sm" data-open="vault">Store &amp; P2P Vault</button>
-    <div class="ctx-sep"></div>
-    <button class="btn sm" id="btn-lock-session">Lock Session</button>
-    <button class="btn sm danger" id="btn-sign-out">Sign Out</button>
+    <button class="menu-item" data-open="profile">Edit Profile &amp; PFP</button>
+    <button class="menu-item" data-open="settings">Customize OS</button>
+    <button class="menu-item" id="btn-toggle-fs">Toggle Fullscreen</button>
+    <button class="menu-item" id="btn-sign-out" style="color:#fca5a5;">Sign Out</button>
   </div>
 
-  <div class="toast-wrap" id="toasts"></div>
+  <!-- Desktop Context Menu -->
+  <div class="menu-pop" id="ctx-menu">
+    <button class="menu-item" data-open="extractor">Extract File to Desktop</button>
+    <button class="menu-item" data-open="importer">Upload Game File</button>
+    <button class="menu-item" data-open="chat">Open Realtime Chat</button>
+    <button class="menu-item" data-open="ss5">DESKLOP SS5 Menu</button>
+    <button class="menu-item" data-open="settings">Change Wallpaper</button>
+  </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
-    import {
-      getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-      signOut, onAuthStateChanged, updateProfile
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore, doc, getDoc, setDoc
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import {
-      getDatabase, ref, push, onValue, set, off
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  <div id="toast"></div>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyC7uZX-Bu45ctY8atuCSPiGN3_6mAADCvw",
-      authDomain: "deskflop1.firebaseapp.com",
-      projectId: "deskflop1",
-      storageBucket: "deskflop1.firebasestorage.app",
-      messagingSenderId: "591441966070",
-      appId: "1:591441966070:web:034f37765553119d064dd7",
-      measurementId: "G-CEH6BT17MX"
-    };
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getDatabase, ref, push, set, onValue, query, limitToLast } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-    const RTDB_RULES_JSON = JSON.stringify({
-      rules: {
-        users: {
-          "$uid": {
-            ".read": "auth != null && auth.uid === $uid",
-            ".write": "auth != null && auth.uid === $uid"
-          }
-        },
-        chats: {
-          "rooms": {
-            "$roomId": {
-              "messages": {
-                ".read": "auth != null",
-                "$messageId": {
-                  ".write": "auth != null && (!data.exists() || data.child('senderUid').val() === auth.uid)",
-                  ".validate": "newData.hasChildren(['text', 'senderUid', 'senderHandle', 'timestamp']) && newData.child('senderUid').val() === auth.uid && newData.child('timestamp').isNumber()"
-                }
-              }
+const firebaseConfig = {
+  apiKey: "AIzaSyC7uZX-Bu45ctY8atuCSPiGN3_6mAADCvw",
+  authDomain: "deskflop1.firebaseapp.com",
+  projectId: "deskflop1",
+  storageBucket: "deskflop1.firebasestorage.app",
+  messagingSenderId: "591441966070",
+  appId: "1:591441966070:web:034f37765553119d064dd7",
+  measurementId: "G-CEH6BT17MX"
+};
+
+const RTDB_RULES_JSON = JSON.stringify({
+  rules: {
+    users: {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    chats: {
+      "rooms": {
+        "$roomId": {
+          "messages": {
+            ".read": true,
+            "$messageId": {
+              ".write": "newData.hasChildren(['text', 'senderHandle', 'timestamp']) && newData.child('timestamp').isNumber()"
             }
-          }
-        },
-        shared_files: {
-          ".read": "auth != null",
-          "$fileId": {
-            ".write": "auth != null && (!data.exists() || data.child('ownerUid').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['name', 'content', 'ownerUid']) && newData.child('ownerUid').val() === auth.uid"
           }
         }
       }
-    }, null, 2);
-
-    let fbApp = null, fbAuth = null, fbDb = null, fbRtdb = null, firebaseReady = false;
-    try {
-      fbApp = initializeApp(firebaseConfig);
-      if (typeof window !== "undefined") {
-        try { getAnalytics(fbApp); } catch {}
+    },
+    shared_files: {
+      ".read": true,
+      "$fileId": {
+        ".write": "newData.hasChildren(['name', 'content'])"
       }
-      fbAuth = getAuth(fbApp);
-      fbDb = getFirestore(fbApp);
-      fbRtdb = getDatabase(fbApp);
-      firebaseReady = true;
-    } catch (e) {
-      console.warn("Firebase offline fallback:", e);
     }
+  }
+}, null, 2);
 
-    // ---------- IndexedDB Blob & Memory Store ----------
-    const DB_NAME = "deskflop_os_db_v1";
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 2);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains("memories")) db.createObjectStore("memories", { keyPath: "uid" });
-          if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs", { keyPath: "id" });
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-    async function idbPut(store, value) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(store, "readwrite");
-        tx.objectStore(store).put(value);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-    async function idbGet(store, key) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(store, "readonly");
-        const req = tx.objectStore(store).get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-    }
-    async function idbAll(store) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(store, "readonly");
-        const req = tx.objectStore(store).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error);
-      });
-    }
+const WALLPAPER_PRESETS = [
+  { id: "abyss", name: "Abyss Blue", css: "radial-gradient(circle at 18% 20%, rgba(59,130,246,0.32), transparent 45%), radial-gradient(circle at 82% 78%, rgba(6,182,212,0.25), transparent 50%), linear-gradient(145deg,#040711,#091328 52%,#050a16)" },
+  { id: "cyber", name: "Cyan Grid", css: "radial-gradient(circle at 75% 20%, rgba(34,211,238,0.28), transparent 45%), linear-gradient(135deg,#050b18,#0c223d 55%,#040710)" },
+  { id: "nebula", name: "Violet Pulse", css: "radial-gradient(circle at 25% 75%, rgba(168,85,247,0.30), transparent 48%), linear-gradient(135deg,#090717,#1b1138 55%,#060813)" },
+  { id: "emerald", name: "Emerald Dusk", css: "radial-gradient(circle at 60% 25%, rgba(16,185,129,0.24), transparent 45%), linear-gradient(145deg,#04100d,#0a2422 55%,#040811)" }
+];
 
-    // ---------- Built-in Store Catalog ----------
-    const STORE_ITEMS = [
-      {
-        id: "game-pong",
-        name: "Deskflop Pong",
-        kind: "game",
-        size: 3400,
-        desc: "Minimalist paddle arcade game running in a sandboxed iframe.",
-        html: `<!doctype html><html><body style="margin:0;background:#050913;color:#e2e8f0;font-family:sans-serif;display:grid;place-items:center;height:100vh">
-          <canvas id="c" width="520" height="320" style="border:1px solid #1e3a8a;border-radius:10px;background:#081020"></canvas>
-          <script>
-            const c=document.getElementById('c'),x=c.getContext('2d');
-            let py=125,ay=125,bx=260,by=160,vx=3.6,vy=2.5,ps=0,as=0;
-            c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();py=Math.max(0,Math.min(250,e.clientY-r.top-35));});
-            function loop(){
-              bx+=vx;by+=vy;
-              if(by<8||by>312)vy*=-1;
-              ay+=(by-ay-35)*0.075;
-              if(bx<34&&by>py&&by<py+70){vx=Math.abs(vx)*1.04;}
-              if(bx>486&&by>ay&&by<ay+70){vx=-Math.abs(vx)*1.04;}
-              if(bx<0){as++;bx=260;by=160;vx=3.6;}
-              if(bx>520){ps++;bx=260;by=160;vx=-3.6;}
-              x.fillStyle='#081020';x.fillRect(0,0,520,320);
-              x.fillStyle='#3b82f6';x.fillRect(20,py,10,70);x.fillRect(490,ay,10,70);
-              x.fillStyle='#f8fafc';x.beginPath();x.arc(bx,by,7,0,7);x.fill();
-              x.font='16px sans-serif';x.fillText(ps+' : '+as,242,28);
-              requestAnimationFrame(loop);
-            }loop();
-          <\/script></body></html>`
-      },
-      {
-        id: "game-clicker",
-        name: "Orbital Tap",
-        kind: "game",
-        size: 2100,
-        desc: "Idle clicker & reactor upgrade game saved to your session.",
-        html: `<!doctype html><html><body style="margin:0;background:#050913;color:#e2e8f0;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:14px">
-          <div style="font-size:28px;font-weight:700" id="n">0 Energy</div>
-          <button id="tap" style="width:120px;height:120px;border-radius:50%;border:2px solid #60a5fa;background:#1d4ed8;color:#fff;font-size:16px;font-weight:700;cursor:pointer">PULSE</button>
-          <button id="up" style="padding:10px 16px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;cursor:pointer">Upgrade (+1/tap, cost 15)</button>
-          <script>
-            let e=0,p=1,cost=15;
-            const n=document.getElementById('n'),up=document.getElementById('up');
-            document.getElementById('tap').onclick=()=>{e+=p;render();};
-            up.onclick=()=>{if(e>=cost){e-=cost;p++;cost=Math.round(cost*1.6);render();}};
-            function render(){n.textContent=e+' Energy';up.textContent='Upgrade (+1/tap, cost '+cost+')';}
-          <\/script></body></html>`
-      },
-      {
-        id: "doc-readme",
-        name: "PeerNotes.md",
-        kind: "doc",
-        size: 900,
-        desc: "Shared friend manifesto and P2P Vault tips.",
-        content: "# Deskflop OS\n\nWelcome to your friend's browser OS.\n- Drop .zip, .html, .js, .txt, or images into File Extractor to paste runnable icons onto the desktop.\n- Install items from Store into the P2P Vault to share over BroadcastChannel or WebRTC."
-      },
-      {
-        id: "app-palette",
-        name: "HexGrid.html",
-        kind: "app",
-        size: 1600,
-        desc: "Minimalist dark-blue color swatch generator.",
-        html: `<!doctype html><html><body style="margin:0;background:#060b14;color:#e2e8f0;font-family:sans-serif;padding:20px">
-          <h3 style="margin-bottom:12px">Minimal Blue Swatches</h3>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-            ${["#05080f","#0b162a","#172d52","#1d4ed8","#2563eb","#60a5fa"].map(c=>`<div onclick="navigator.clipboard?.writeText('${c}');this.textContent='Copied ${c}'" style="height:80px;border-radius:10px;background:${c};border:1px solid rgba(255,255,255,.15);display:grid;place-items:center;cursor:pointer;font-size:12px">${c}</div>`).join("")}
-          </div></body></html>`
-      }
-    ];
+const STORE_CATALOG = [
+  { id: "p2p-neon-drift", name: "Neon Drift 3D", kind: "game", size: "18 KB", desc: "Canvas 3D-styled arcade runner with pointer-lock ready controls.", html: `<!doctype html><html><body style="margin:0;background:#050814;color:#e2e8f0;font-family:system-ui;display:grid;place-items:center;height:100vh"><div style="text-align:center"><h2>Neon Drift 3D</h2><p style="opacity:.7">Click inside to lock pointer • Move mouse to steer</p><canvas id="c" width="520" height="280" style="border:1px solid #38bdf8;border-radius:10px"></canvas></div><script>const c=document.getElementById('c'),x=c.getContext('2d');let px=260,t=0;c.onclick=()=>c.requestPointerLock?.();document.addEventListener('mousemove',e=>{if(document.pointerLockElement===c)px=Math.max(20,Math.min(500,px+e.movementX*1.4))});(function loop(){t+=.03;x.fillStyle='#060c1f';x.fillRect(0,0,520,280);x.strokeStyle='#38bdf8';for(let i=0;i<12;i++){const y=(i*26+t*60)%280;x.beginPath();x.moveTo(0,y);x.lineTo(520,y);x.stroke();}x.fillStyle='#f472b6';x.fillRect(px-18,220,36,24);requestAnimationFrame(loop)})();<\/script></body></html>` },
+  { id: "p2p-shader-lab", name: "SS5 Plasma Cube", kind: "game", size: "12 KB", desc: "Interactive WebGL-like plasma & ray-test scene.", html: `<!doctype html><html><body style="margin:0;background:#020617;overflow:hidden"><canvas id="c"></canvas><script>const c=document.getElementById('c'),x=c.getContext('2d');let t=0;const r=()=>{c.width=innerWidth;c.height=innerHeight};addEventListener('resize',r);r();c.onclick=()=>c.requestPointerLock?.();(function f(){t+=.02;const img=x.createImageData(160,90);for(let y=0;y<90;y++)for(let p=0;p<160;p++){const i=(y*160+p)*4;const v=Math.sin(p*.08+t)+Math.cos(y*.11-t*1.2);img.data[i]=40+v*50;img.data[i+1]=120+v*70;img.data[i+2]=220;img.data[i+3]=255;}x.putImageData(img,0,0);x.save();x.scale(c.width/160,c.height/90);x.drawImage(c,0,0);x.restore();requestAnimationFrame(f)})();<\/script></body></html>` },
+  { id: "p2p-notes-kit", name: "Deskflop Notes", kind: "app", size: "4 KB", desc: "Quick scratchpad bundled from the P2P Vault.", html: `<!doctype html><html><body style="margin:0;padding:16px;background:#0b1222;color:#f1f5f9;font-family:system-ui"><h3>Deskflop Notes</h3><textarea style="width:100%;height:78vh;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:12px" placeholder="Write notes..."></textarea></body></html>` }
+];
 
-    const WALLPAPER_PRESETS = [
-      {
-        id: "abyss",
-        name: "Abyssal Navy",
-        css: "radial-gradient(ellipse 80% 60% at 15% 15%, rgba(37, 99, 235, 0.24), transparent 60%), radial-gradient(ellipse 65% 55% at 85% 80%, rgba(14, 116, 144, 0.18), transparent 65%), linear-gradient(160deg, #05080f 0%, #091222 55%, #060a14 100%)"
-      },
-      {
-        id: "midnight-grid",
-        name: "Cobalt Dusk",
-        css: "radial-gradient(circle at 75% 20%, rgba(59, 130, 246, 0.28), transparent 52%), linear-gradient(135deg, #04060c 0%, #0c1b36 60%, #050912 100%)"
-      },
-      {
-        id: "obsidian",
-        name: "Obsidian Slate",
-        css: "linear-gradient(180deg, #070a10 0%, #0b111c 50%, #040609 100%)"
-      },
-      {
-        id: "aurora-blue",
-        name: "Deep Horizon",
-        css: "radial-gradient(ellipse at 30% 80%, rgba(29, 78, 216, 0.28), transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(30, 64, 175, 0.22), transparent 55%), #04070e"
-      }
-    ];
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+function escapeAttr(str) { return escapeHtml(str).replace(/`/g, "&#96;"); }
 
-    // ---------- Lightweight Client-Side ZIP Extractor (Stored + Deflate-safe) ----------
-    function parseZipEntries(arrayBuffer) {
-      const view = new DataView(arrayBuffer);
-      const bytes = new Uint8Array(arrayBuffer);
-      const entries = [];
-      let offset = 0;
-      while (offset + 30 <= bytes.length) {
-        const sig = view.getUint32(offset, true);
-        if (sig !== 0x04034b50) break;
-        const method = view.getUint16(offset + 8, true);
-        const compSize = view.getUint32(offset + 18, true);
-        const nameLen = view.getUint16(offset + 26, true);
-        const extraLen = view.getUint16(offset + 28, true);
-        const nameBytes = bytes.slice(offset + 30, offset + 30 + nameLen);
-        const name = new TextDecoder().decode(nameBytes);
-        const dataStart = offset + 30 + nameLen + extraLen;
-        const slice = bytes.slice(dataStart, dataStart + compSize);
-        if (!name.endsWith("/")) {
-          entries.push({ name, method, data: slice });
-        }
-        offset = dataStart + compSize;
-      }
-      return entries;
-    }
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
 
-    async function inflateEntry(entry) {
-      if (entry.method === 0) return entry.data;
-      if (entry.method === 8 && typeof DecompressionStream !== "undefined") {
-        const ds = new DecompressionStream("deflate-raw");
-        const writer = ds.writable.getWriter();
-        writer.write(entry.data);
-        writer.close();
-        const buf = await new Response(ds.readable).arrayBuffer();
-        return new Uint8Array(buf);
-      }
-      throw new Error(`Unsupported compression method ${entry.method} in ${entry.name}`);
-    }
-
-    // ---------- OS State ----------
-    const state = {
-      session: null, // { uid, handle, email, provider, isGuest }
-      memory: {
-        settings: {
-          wallpaperId: "abyss", customWallpaper: "", accent: "#3b82f6",
-          blur: 16, dockPos: "bottom", radius: 12, iconSize: 44, uiScale: 1
-        },
-        profile: { bio: "Friend on Deskflop OS", notes: "", pfp: "" },
-        desktopItems: [], // { id, name, kind, blobId, content, x, y }
-        vaultItems: []    // { id, name, kind, size, blobId, content, sharedAt }
-      },
-      windows: [],
-      zCounter: 20,
-      selectedIconId: null,
-      p2p: { channel: null, peer: null, dataChannel: null, peerStatus: "idle" },
-      chat: { room: "lobby", unsub: null, channel: null, localMessages: {} }
+// IndexedDB helper
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("deskflop_os_db", 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("memories")) db.createObjectStore("memories", { keyPath: "uid" });
+      if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs", { keyPath: "id" });
     };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbPut(storeName, value) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    tx.objectStore(storeName).put(value);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function idbGet(storeName, key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const req = tx.objectStore(storeName).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
 
-    const escapeHtml = (str = "") =>
-      String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+// Firebase init (safe fallback)
+let firebaseReady = false, fbAuth = null, fbDb = null, fbRtdb = null;
+try {
+  const app = initializeApp(firebaseConfig);
+  fbAuth = getAuth(app);
+  fbDb = getFirestore(app);
+  fbRtdb = getDatabase(app);
+  firebaseReady = true;
+  document.getElementById("firebase-status").textContent = "Firebase: Connected (Auth + Firestore + RTDB)";
+  onAuthStateChanged(fbAuth, () => {});
+} catch {
+  document.getElementById("firebase-status").textContent = "Firebase: Offline/Local Fallback Active";
+}
 
-    const escapeAttr = (str = "") => escapeHtml(str).replace(/`/g, "&#96;");
+function defaultDesktopItems() {
+  return [
+    { id: "system-extractor", name: "File Extractor", kind: "system-extractor" },
+    { id: "system-importer", name: "Game Uploader", kind: "system-importer" },
+    { id: "system-vault", name: "P2P Vault Store", kind: "system-vault" },
+    { id: "system-chat", name: "Realtime Chat", kind: "system-chat" },
+    { id: "system-ss5", name: "DESKLOP SS5", kind: "system-ss5" },
+    { id: "system-settings", name: "Settings", kind: "system-settings" },
+    { id: "system-profile", name: "Profile & PFP", kind: "system-profile" }
+  ];
+}
 
-    const toast = (msg) => {
-      const el = document.createElement("div");
-      el.className = "toast";
-      el.textContent = msg;
-      document.getElementById("toasts").appendChild(el);
-      setTimeout(() => el.remove(), 3400);
+const state = {
+  session: null,
+  authMode: "login",
+  memory: {
+    settings: { wallpaperId: "abyss", customWallpaper: "", accent: "#3b82f6", blur: 16, dockPos: "bottom", radius: 12, iconSize: 46 },
+    ss5: { enabled: true, preset: "ss5-vivid", contrast: 1.22, saturate: 1.32, brightness: 1.07, vignette: 0.28, showHud: true },
+    profile: { bio: "Friend on Deskflop OS", notes: "", pfp: "" },
+    desktopItems: defaultDesktopItems(),
+    vaultItems: []
+  },
+  windows: new Map(),
+  zTop: 15,
+  chat: { room: "lobby", unsub: null, channel: new BroadcastChannel("deskflop_chat_channel") }
+};
+
+function applyAppearance() {
+  const s = state.memory.settings;
+  const ss5 = state.memory.ss5;
+  const preset = WALLPAPER_PRESETS.find((p) => p.id === s.wallpaperId) || WALLPAPER_PRESETS[0];
+  const wp = document.getElementById("wallpaper");
+  wp.style.background = s.customWallpaper
+    ? `url("${escapeAttr(s.customWallpaper)}") center/cover no-repeat`
+    : preset.css;
+
+  document.documentElement.style.setProperty("--accent", s.accent || "#3b82f6");
+  document.documentElement.style.setProperty("--blur", `${s.blur ?? 16}px`);
+  document.documentElement.style.setProperty("--radius", `${s.radius ?? 12}px`);
+  document.documentElement.style.setProperty("--icon-size", `${s.iconSize ?? 46}px`);
+  document.body.classList.toggle("dock-top", s.dockPos === "top");
+
+  const filterStr = ss5.enabled
+    ? `contrast(${ss5.contrast}) saturate(${ss5.saturate}) brightness(${ss5.brightness})`
+    : "none";
+  document.documentElement.style.setProperty("--ss5-filter", filterStr);
+  document.documentElement.style.setProperty("--ss5-vignette", String(ss5.enabled ? ss5.vignette : 0));
+}
+
+function renderDesktopIcons() {
+  const desk = document.getElementById("desktop");
+  desk.innerHTML = "";
+  const svgMap = {
+    "system-extractor": `<svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m7.5 4.27 9 5.15"/><path d="M12 12v10"/></svg>`,
+    "system-importer": `<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16.5" cy="11" r="1"/><circle cx="18.5" cy="13" r="1"/></svg>`,
+    "system-vault": `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M15 12h6"/></svg>`,
+    "system-chat": `<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    "system-ss5": `<svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    "system-settings": `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    "system-profile": `<svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>`,
+    game: `<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+    app: `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/></svg>`,
+    doc: `<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`
+  };
+
+  for (const item of state.memory.desktopItems) {
+    const el = document.createElement("div");
+    el.className = "desk-icon";
+    el.innerHTML = `<div class="desk-badge">${svgMap[item.kind] || svgMap.doc}</div><div class="desk-label">${escapeHtml(item.name)}</div>`;
+    el.ondblclick = () => launchDesktopItem(item);
+    el.onclick = () => { if (matchMedia("(pointer: coarse)").matches) launchDesktopItem(item); };
+    desk.appendChild(el);
+  }
+}
+
+function renderTaskbar() {
+  const wrap = document.getElementById("task-windows");
+  wrap.innerHTML = "";
+  for (const [id, win] of state.windows.entries()) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "task-item" + (win.el.style.zIndex == state.zTop ? " active" : "");
+    b.textContent = win.title;
+    b.onclick = () => {
+      win.el.style.display = "flex";
+      focusWindow(id);
     };
+    wrap.appendChild(b);
+  }
+}
 
-    function defaultDesktopItems() {
-      return [
-        { id: "sys-extractor", name: "File Extractor", kind: "system-extractor", x: 18, y: 18 },
-        { id: "sys-importer", name: "Game Importer", kind: "system-importer", x: 18, y: 118 },
-        { id: "sys-store", name: "Store & P2P Vault", kind: "system-vault", x: 18, y: 218 },
-        { id: "sys-chat", name: "Realtime Chat", kind: "system-chat", x: 18, y: 318 },
-        { id: "sys-settings", name: "Settings", kind: "system-settings", x: 18, y: 418 },
-        { id: "sys-profile", name: "Profile", kind: "system-profile", x: 108, y: 18 }
-      ];
-    }
+function focusWindow(id) {
+  const win = state.windows.get(id);
+  if (!win) return;
+  state.zTop += 1;
+  win.el.style.zIndex = state.zTop;
+  renderTaskbar();
+}
 
-    function applyAppearance() {
-      const s = state.memory.settings;
-      const wp = document.getElementById("wallpaper");
-      if (s.customWallpaper) {
-        wp.style.background = `url("${s.customWallpaper}") center/cover no-repeat`;
-      } else {
-        const preset = WALLPAPER_PRESETS.find(p => p.id === s.wallpaperId) || WALLPAPER_PRESETS[0];
-        wp.style.background = preset.css;
-      }
-      const root = document.documentElement;
-      root.style.setProperty("--accent", s.accent || "#3b82f6");
-      root.style.setProperty("--blur", `${Number(s.blur ?? 16)}px`);
-      root.style.setProperty("--radius", `${Number(s.radius ?? 12)}px`);
-      root.style.setProperty("--icon-size", `${Number(s.iconSize ?? 44)}px`);
+function createWindow({ id, title, width = 560, height = 440, render }) {
+  if (state.windows.has(id)) {
+    const existing = state.windows.get(id);
+    existing.el.style.display = "flex";
+    focusWindow(id);
+    return existing;
+  }
+  const el = document.createElement("div");
+  el.className = "win";
+  const offset = (state.windows.size % 6) * 24;
+  el.style.left = `${Math.max(24, 90 + offset)}px`;
+  el.style.top = `${Math.max(24, 64 + offset)}px`;
+  el.style.width = `${Math.min(width, window.innerWidth - 36)}px`;
+  el.style.height = `${Math.min(height, window.innerHeight - 110)}px`;
 
-      const bar = document.getElementById("taskbar");
-      const desk = document.getElementById("desktop");
-      const isTop = s.dockPos === "top";
-      bar.classList.toggle("dock-top", isTop);
-      desk.classList.toggle("dock-top-pad", isTop);
-      document.getElementById("gate-preview-accent").textContent = `Accent ${s.accent || "#3b82f6"} • Dock ${isTop ? "Top" : "Bottom"}`;
-    }
+  el.innerHTML = `
+    <div class="win-bar">
+      <div class="win-title">${escapeHtml(title)}</div>
+      <div class="win-controls">
+        <button type="button" class="win-btn" data-act="min" title="Minimize">_</button>
+        <button type="button" class="win-btn" data-act="max" title="Maximize">□</button>
+        <button type="button" class="win-btn" data-act="fs" title="Fullscreen">⛶</button>
+        <button type="button" class="win-btn" data-act="close" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="win-body"></div>
+  `;
 
-    async function saveMemory() {
-      if (!state.session) return;
-      const payload = {
-        uid: state.session.uid,
-        handle: state.session.handle,
-        email: state.session.email || "",
-        provider: state.session.provider,
-        updatedAt: Date.now(),
-        memory: state.memory
-      };
-      localStorage.setItem(`deskflop_mem_${state.session.uid}`, JSON.stringify(payload));
-      await idbPut("memories", payload).catch(() => {});
+  const body = el.querySelector(".win-body");
+  const bar = el.querySelector(".win-bar");
+  el.addEventListener("mousedown", () => focusWindow(id));
 
-      const index = JSON.parse(localStorage.getItem("deskflop_memory_index") || "[]");
-      const existing = index.find(i => i.uid === state.session.uid);
-      const entry = { uid: state.session.uid, handle: state.session.handle, provider: state.session.provider, updatedAt: payload.updatedAt };
-      if (existing) Object.assign(existing, entry);
-      else index.unshift(entry);
-      localStorage.setItem("deskflop_memory_index", JSON.stringify(index.slice(0, 12)));
+  el.querySelector('[data-act="min"]').onclick = () => { el.style.display = "none"; };
+  el.querySelector('[data-act="max"]').onclick = () => { el.classList.toggle("maximized"); };
+  el.querySelector('[data-act="fs"]').onclick = () => {
+    if (document.fullscreenElement === el) document.exitFullscreen?.();
+    else el.requestFullscreen?.().catch(() => el.classList.toggle("maximized"));
+  };
+  el.querySelector('[data-act="close"]').onclick = () => {
+    if (id === "app-chat" && state.chat.unsub) { state.chat.unsub(); state.chat.unsub = null; }
+    el.remove();
+    state.windows.delete(id);
+    renderTaskbar();
+  };
 
-      if (firebaseReady && fbDb && state.session.provider === "firebase" && fbAuth?.currentUser) {
-        try {
-          await setDoc(doc(fbDb, "users", fbAuth.currentUser.uid, "os_state", "memory"), payload, { merge: true });
-        } catch {}
-      }
-      updateVaultPill();
-    }
+  // Dragging
+  let drag = null;
+  bar.onmousedown = (e) => {
+    if (e.target.closest("button") || el.classList.contains("maximized")) return;
+    drag = { sx: e.clientX - el.offsetLeft, sy: e.clientY - el.offsetTop };
+  };
+  const onMove = (e) => {
+    if (!drag) return;
+    el.style.left = `${Math.max(0, Math.min(window.innerWidth - 120, e.clientX - drag.sx))}px`;
+    el.style.top = `${Math.max(0, Math.min(window.innerHeight - 60, e.clientY - drag.sy))}px`;
+  };
+  const onUp = () => { drag = null; };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
 
-    async function loadMemoryForUser(uid, handle, provider, email = "") {
-      let loaded = null;
-      if (firebaseReady && fbDb && provider === "firebase" && fbAuth?.currentUser) {
-        try {
-          const snap = await getDoc(doc(fbDb, "users", fbAuth.currentUser.uid, "os_state", "memory"));
-          if (snap.exists()) loaded = snap.data();
-        } catch {}
-      }
-      if (!loaded) {
-        loaded = await idbGet("memories", uid).catch(() => null);
-      }
-      if (!loaded) {
-        const raw = localStorage.getItem(`deskflop_mem_${uid}`);
-        if (raw) { try { loaded = JSON.parse(raw); } catch {} }
-      }
+  document.getElementById("windows").appendChild(el);
+  const winObj = { id, title, el, body };
+  state.windows.set(id, winObj);
+  render(body, winObj);
+  focusWindow(id);
+  return winObj;
+}
 
-      state.session = { uid, handle, email, provider, isGuest: provider === "guest" };
-      const baseMem = loaded?.memory || {};
-      state.memory = {
-        settings: { wallpaperId: "abyss", customWallpaper: "", accent: "#3b82f6", blur: 16, ...(baseMem.settings || {}) },
-        profile: { bio: "Friend on Deskflop OS", notes: "", ...(baseMem.profile || {}) },
-        desktopItems: Array.isArray(baseMem.desktopItems) && baseMem.desktopItems.length
-          ? baseMem.desktopItems
-          : defaultDesktopItems(),
-        vaultItems: Array.isArray(baseMem.vaultItems) ? baseMem.vaultItems : []
-      };
+function launchDesktopItem(item) {
+  if (item.kind?.startsWith("system-")) {
+    openApp(item.kind.replace("system-", ""));
+    return;
+  }
+  launchGameOrFile(item.name, item.content || `<!doctype html><html><body style="background:#0b1222;color:#e2e8f0;font-family:system-ui;padding:24px"><h3>${escapeHtml(item.name)}</h3><pre>${escapeHtml(item.preview || "Stored in OS")}</pre></body></html>`);
+}
 
-      applyAppearance();
-      renderDesktopIcons();
-      updateAccountUI();
-      document.getElementById("welcome-gate").classList.add("hidden");
-      await saveMemory();
-      toast(`Restored memory for ${handle}`);
-    }
-
-    async function pollFirebaseUpdates() {
-      if (!firebaseReady || !state.session) return;
-      // 1. Poll Firestore memory for authenticated Firebase users
-      if (fbDb && state.session.provider === "firebase" && fbAuth?.currentUser) {
-        try {
-          const snap = await getDoc(doc(fbDb, "users", fbAuth.currentUser.uid, "os_state", "memory"));
-          if (snap.exists()) {
-            const remote = snap.data();
-            const localRaw = localStorage.getItem(`deskflop_mem_${state.session.uid}`);
-            const localUpdated = localRaw ? (JSON.parse(localRaw)?.updatedAt || 0) : 0;
-            if ((remote?.updatedAt || 0) > localUpdated && remote?.memory) {
-              state.memory = {
-                settings: { ...state.memory.settings, ...(remote.memory.settings || {}) },
-                profile: { ...state.memory.profile, ...(remote.memory.profile || {}) },
-                desktopItems: Array.isArray(remote.memory.desktopItems) && remote.memory.desktopItems.length
-                  ? remote.memory.desktopItems
-                  : state.memory.desktopItems,
-                vaultItems: Array.isArray(remote.memory.vaultItems) ? remote.memory.vaultItems : state.memory.vaultItems
-              };
-              localStorage.setItem(`deskflop_mem_${state.session.uid}`, JSON.stringify(remote));
-              applyAppearance();
-              renderDesktopIcons();
-              updateAccountUI();
-            }
-          }
-        } catch {}
-      }
-
-      // 2. Poll Realtime Database chat messages for the active room
-      if (fbRtdb) {
-        try {
-          const { get } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
-          const roomId = state.chat.room || "lobby";
-          const snap = await get(ref(fbRtdb, `chats/rooms/${roomId}/messages`));
-          if (snap.exists()) {
-            const val = snap.val() || {};
-            const list = Object.values(val).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-            const localKey = `deskflop_chat_${roomId}`;
-            const prev = localStorage.getItem(localKey);
-            const next = JSON.stringify(list.slice(-80));
-            if (prev !== next) {
-              localStorage.setItem(localKey, next);
-              const feed = document.getElementById("chat-feed");
-              if (feed && feed.isConnected) {
-                feed.innerHTML = "";
-                for (const m of list) {
-                  const row = document.createElement("div");
-                  row.className = "chat-msg";
-                  const avatar = m.pfp
-                    ? `<img src="${escapeAttr(m.pfp)}" class="pfp-avatar" />`
-                    : `<div class="pfp-avatar">${escapeHtml((m.senderHandle || "U").slice(0, 2).toUpperCase())}</div>`;
-                  row.innerHTML = `${avatar}<div style="min-width:0;flex:1;"><div style="font-size:12px;font-weight:600;">${escapeHtml(m.senderHandle || "User")} <span class="mono">${new Date(m.timestamp || Date.now()).toLocaleTimeString().slice(0, 5)}</span></div><div style="font-size:13px;word-break:break-word;">${escapeHtml(m.text)}</div></div>`;
-                  feed.appendChild(row);
-                }
-                feed.scrollTop = feed.scrollHeight;
-              }
-            }
-          }
-        } catch {}
-      }
-    }
-
-    function updateAccountUI() {
-      const s = state.session;
-      if (!s) return;
-      document.getElementById("sys-user-name").textContent = s.handle;
-      document.getElementById("sys-user-meta").textContent = `${s.provider}:${s.uid.slice(0, 12)}`;
-      updateVaultPill();
-    }
-
-    function updateVaultPill() {
-      const count = state.memory.vaultItems.length;
-      const p2p = state.p2p.peerStatus === "connected" ? " • P2P" : "";
-      document.getElementById("vault-pill").textContent = `Vault: ${count}${p2p}`;
-    }
-
-    // ---------- Desktop Rendering & Drag ----------
-    function renderDesktopIcons() {
-      const desk = document.getElementById("desktop");
-      desk.innerHTML = "";
-      const svgMap = {
-        "system-extractor": `<svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m7.5 4.27 9 5.15"/><path d="M12 12v10"/></svg>`,
-        "system-importer": `<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16.5" cy="11" r="1"/><circle cx="18.5" cy="13" r="1"/></svg>`,
-        "system-vault": `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M16.5 7.5 18 6"/></svg>`,
-        "system-chat": `<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
-        "system-settings": `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-        "system-profile": `<svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>`,
-        "game": `<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
-        "app": `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
-        "doc": `<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`,
-        "image": `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`
-      };
-      for (const item of state.memory.desktopItems) {
-        const el = document.createElement("div");
-        el.className = "desktop-icon" + (state.selectedIconId === item.id ? " selected" : "");
-        el.style.left = `${item.x}px`;
-        el.style.top = `${item.y}px`;
-        const glyph = svgMap[item.kind] || svgMap.doc;
-        el.innerHTML = `<div class="icon-glyph">${glyph}</div><div class="icon-label">${escapeHtml(item.name)}</div>`;
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          state.selectedIconId = item.id;
-          renderDesktopIcons();
-        });
-        el.addEventListener("dblclick", (e) => {
-          e.stopPropagation();
-          openDesktopItem(item);
-        });
-
-        let dragging = false, sx = 0, sy = 0, ox = item.x, oy = item.y;
-        el.addEventListener("mousedown", (e) => {
-          if (e.button !== 0) return;
-          dragging = true; sx = e.clientX; sy = e.clientY; ox = item.x; oy = item.y;
-          const onMove = (ev) => {
-            if (!dragging) return;
-            item.x = Math.max(8, Math.min(window.innerWidth - 100, ox + ev.clientX - sx));
-            item.y = Math.max(8, Math.min(window.innerHeight - 140, oy + ev.clientY - sy));
-            el.style.left = `${item.x}px`;
-            el.style.top = `${item.y}px`;
-          };
-          const onUp = () => {
-            if (!dragging) return;
-            dragging = false;
-            window.removeEventListener("mousemove", onMove);
-            window.removeEventListener("mouseup", onUp);
-            saveMemory();
-          };
-          window.addEventListener("mousemove", onMove);
-          window.addEventListener("mouseup", onUp);
-        });
-        desk.appendChild(el);
-      }
-    }
-
-    function pasteItemToDesktop(item) {
-      const idx = state.memory.desktopItems.length;
-      const col = Math.floor(idx / 6);
-      const row = idx % 6;
-      const desktopItem = {
-        id: item.id || `desk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name: item.name,
-        kind: item.kind || "app",
-        blobId: item.blobId || null,
-        content: item.content || "",
-        x: 18 + col * 104,
-        y: 18 + row * 102
-      };
-      state.memory.desktopItems.push(desktopItem);
-      renderDesktopIcons();
-      saveMemory();
-      toast(`Pasted "${item.name}" to desktop`);
-    }
-
-    async function openDesktopItem(item) {
-      if (item.kind === "system-extractor") return openWindow("extractor");
-      if (item.kind === "system-importer") return openWindow("importer");
-      if (item.kind === "system-vault") return openWindow("vault");
-      if (item.kind === "system-chat") return openWindow("chat");
-      if (item.kind === "system-settings") return openWindow("settings");
-      if (item.kind === "system-profile") return openWindow("profile");
-
-      let blobRecord = item.blobId ? await idbGet("blobs", item.blobId).catch(() => null) : null;
-      if (item.kind === "game" || item.kind === "app") {
-        const html = blobRecord?.text || item.content || "<pre>Empty bundle</pre>";
-        const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-        createWindow({
-          title: item.name,
-          width: 720,
-          height: 490,
-          flush: true,
-          render: (body) => {
-            const ifr = document.createElement("iframe");
-            ifr.className = "sandbox-frame";
-            // Allow pointer lock & fullscreen inside first-person game iframes
-            ifr.setAttribute("allow", "pointer-lock; fullscreen; autoplay");
-            ifr.sandbox = "allow-scripts allow-same-origin allow-pointer-lock allow-modals";
-            ifr.src = url;
-            body.appendChild(ifr);
-          }
-        });
-      } else if (item.kind === "image" && blobRecord?.dataUrl) {
-        createWindow({
-          title: item.name,
-          width: 520,
-          height: 420,
-          render: (body) => {
-            body.innerHTML = `<img src="${blobRecord.dataUrl}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;" />`;
-          }
-        });
-      } else {
-        const text = blobRecord?.text ?? item.content ?? "";
-        createWindow({
-          title: item.name,
-          width: 560,
-          height: 380,
-          render: (body) => {
-            const ta = document.createElement("textarea");
-            ta.style.height = "100%";
-            ta.value = text;
-            ta.onchange = () => { item.content = ta.value; saveMemory(); };
-            body.appendChild(ta);
-          }
-        });
-      }
-    }
-
-    // ---------- Window Manager ----------
-    function createWindow({ id, title, width = 560, height = 420, flush = false, render }) {
-      const existing = state.windows.find(w => w.id === id);
-      if (existing) {
-        existing.minimized = false;
-        existing.el.style.display = "flex";
-        focusWindow(existing);
-        return existing;
-      }
-      const winId = id || `win-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const el = document.createElement("div");
-      el.className = "window";
-      el.style.width = `${width}px`;
-      el.style.height = `${height}px`;
-      el.style.left = `${Math.max(24, (window.innerWidth - width) / 2 + (state.windows.length % 6) * 22)}px`;
-      el.style.top = `${Math.max(20, (window.innerHeight - height - 64) / 2 + (state.windows.length % 6) * 18)}px`;
-
-      el.innerHTML = `
-        <div class="win-bar">
-          <div class="win-title">${escapeHtml(title)}</div>
-          <div class="win-controls">
-            <button class="win-btn min" title="Minimize">_</button>
-            <button class="win-btn max" title="Maximize">[]</button>
-            <button class="win-btn close" title="Close">X</button>
-          </div>
+function launchGameOrFile(name, htmlContent) {
+  const id = `run-${name.replace(/[^a-z0-9]/gi, "_").toLowerCase()}`;
+  createWindow({
+    id,
+    title: `SS5 Runner — ${name}`,
+    width: 780,
+    height: 520,
+    render: (body, winObj) => {
+      const ss5 = state.memory.ss5;
+      body.style.padding = "0";
+      body.innerHTML = `
+        <div class="ss5-stage" id="stage">
+          <iframe sandbox="allow-scripts allow-pointer-lock allow-same-origin allow-forms" allow="fullscreen; pointer-lock"></iframe>
+          <div class="ss5-vignette"></div>
+          ${ss5.showHud ? `<div class="ss5-hud" id="fps-hud">DESKLOP SS5 • FPS: --</div>` : ""}
         </div>
-        <div class="win-body ${flush ? "flush" : ""}"></div>
-        <div class="win-resize"></div>
       `;
+      const iframe = body.querySelector("iframe");
+      const blob = new Blob([htmlContent], { type: "text/html" });
+      iframe.src = URL.createObjectURL(blob);
 
-      const winObj = { id: winId, title, el, minimized: false };
-      state.windows.push(winObj);
-
-      const bar = el.querySelector(".win-bar");
-      const body = el.querySelector(".win-body");
-      const resize = el.querySelector(".win-resize");
-
-      el.addEventListener("mousedown", () => focusWindow(winObj));
-      el.querySelector(".min").onclick = () => {
-        winObj.minimized = true;
-        el.style.display = "none";
-        renderTaskbar();
-      };
-      el.querySelector(".max").onclick = () => el.classList.toggle("maximized");
-      el.querySelector(".close").onclick = () => {
-        el.remove();
-        state.windows = state.windows.filter(w => w.id !== winId);
-        renderTaskbar();
-      };
-
-      // Drag window
-      bar.addEventListener("mousedown", (e) => {
-        if (e.target.closest("button") || el.classList.contains("maximized")) return;
-        focusWindow(winObj);
-        const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop;
-        const move = (ev) => {
-          el.style.left = `${Math.max(0, ox + ev.clientX - sx)}px`;
-          el.style.top = `${Math.max(0, oy + ev.clientY - sy)}px`;
-        };
-        const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
-        window.addEventListener("mousemove", move);
-        window.addEventListener("mouseup", up);
-      });
-
-      // Resize window
-      resize.addEventListener("mousedown", (e) => {
-        e.stopPropagation();
-        const sx = e.clientX, sy = e.clientY, ow = el.offsetWidth, oh = el.offsetHeight;
-        const move = (ev) => {
-          el.style.width = `${Math.max(340, ow + ev.clientX - sx)}px`;
-          el.style.height = `${Math.max(220, oh + ev.clientY - sy)}px`;
-        };
-        const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
-        window.addEventListener("mousemove", move);
-        window.addEventListener("mouseup", up);
-      });
-
-      render(body);
-      document.getElementById("desktop").appendChild(el);
-      focusWindow(winObj);
-      return winObj;
-    }
-
-    function focusWindow(winObj) {
-      state.zCounter += 1;
-      winObj.el.style.zIndex = state.zCounter;
-      renderTaskbar();
-    }
-
-    function renderTaskbar() {
-      const list = document.getElementById("task-list");
-      list.innerHTML = "";
-      const topZ = Math.max(0, ...state.windows.map(w => Number(w.el.style.zIndex || 0)));
-      for (const w of state.windows) {
-        const chip = document.createElement("button");
-        chip.className = "task-chip" + (!w.minimized && Number(w.el.style.zIndex) === topZ ? " active" : "");
-        chip.textContent = w.title;
-        chip.onclick = () => {
-          if (w.minimized) {
-            w.minimized = false;
-            w.el.style.display = "flex";
-          }
-          focusWindow(w);
-        };
-        list.appendChild(chip);
-      }
-    }
-
-    // ---------- Built-in Apps ----------
-    function openWindow(app) {
-      if (app === "settings") {
-        createWindow({
-          id: "app-settings",
-          title: "Settings — OS Customizer & RTDB Rules",
-          width: 560,
-          height: 520,
-          render: (body) => {
-            const s = state.memory.settings;
-            body.innerHTML = `
-              <div class="card">
-                <strong>Background Presets</strong>
-                <div class="swatch-row" id="wp-swatches"></div>
-              </div>
-              <div class="card">
-                <label>Custom Background Image URL
-                  <input type="url" id="wp-url" value="${escapeAttr(s.customWallpaper)}" placeholder="https://..." />
-                </label>
-                <label>Upload Background Image
-                  <input type="file" id="wp-file" accept="image/*" />
-                </label>
-                <div class="row">
-                  <label class="grow">Accent Color
-                    <input type="color" id="wp-accent" value="${escapeAttr(s.accent)}" />
-                  </label>
-                  <label class="grow">Dock Position
-                    <select id="wp-dock">
-                      <option value="bottom" ${s.dockPos === "bottom" ? "selected" : ""}>Bottom</option>
-                      <option value="top" ${s.dockPos === "top" ? "selected" : ""}>Top</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="row">
-                  <label class="grow">Glass Blur (${s.blur}px)
-                    <input type="range" id="wp-blur" min="0" max="28" value="${s.blur}" />
-                  </label>
-                  <label class="grow">Corner Radius (${s.radius}px)
-                    <input type="range" id="wp-radius" min="4" max="22" value="${s.radius}" />
-                  </label>
-                  <label class="grow">Icon Size (${s.iconSize}px)
-                    <input type="range" id="wp-icon" min="36" max="60" value="${s.iconSize}" />
-                  </label>
-                </div>
-                <div class="row">
-                  <button class="btn primary" id="wp-save">Save OS Customization</button>
-                  <button class="btn" id="wp-reset">Reset Defaults</button>
-                </div>
-              </div>
-              <div class="card">
-                <strong>Firebase Realtime Database Rules (deskflop1)</strong>
-                <textarea rows="7" readonly class="mono">${escapeHtml(RTDB_RULES_JSON)}</textarea>
-              </div>
-            `;
-            const swRow = body.querySelector("#wp-swatches");
-            WALLPAPER_PRESETS.forEach((p) => {
-              const sw = document.createElement("button");
-              sw.className = "swatch" + (!s.customWallpaper && s.wallpaperId === p.id ? " active" : "");
-              sw.style.background = p.css;
-              sw.title = p.name;
-              sw.onclick = () => {
-                s.customWallpaper = "";
-                s.wallpaperId = p.id;
-                applyAppearance();
-                saveMemory();
-                openWindow("settings");
-              };
-              swRow.appendChild(sw);
-            });
-            body.querySelector("#wp-file").onchange = (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              const r = new FileReader();
-              r.onload = () => {
-                body.querySelector("#wp-url").value = r.result;
-                s.customWallpaper = r.result;
-                applyAppearance();
-                saveMemory();
-              };
-              r.readAsDataURL(f);
-            };
-            body.querySelector("#wp-save").onclick = () => {
-              s.customWallpaper = body.querySelector("#wp-url").value.trim();
-              s.accent = body.querySelector("#wp-accent").value;
-              s.dockPos = body.querySelector("#wp-dock").value;
-              s.blur = Number(body.querySelector("#wp-blur").value);
-              s.radius = Number(body.querySelector("#wp-radius").value);
-              s.iconSize = Number(body.querySelector("#wp-icon").value);
-              applyAppearance();
-              saveMemory();
-              toast("OS customization saved");
-            };
-            body.querySelector("#wp-reset").onclick = () => {
-              s.customWallpaper = "";
-              s.wallpaperId = "abyss";
-              s.accent = "#3b82f6";
-              s.dockPos = "bottom";
-              s.blur = 16;
-              s.radius = 12;
-              s.iconSize = 44;
-              applyAppearance();
-              saveMemory();
-              openWindow("settings");
-            };
-          }
-        });
-      } else if (app === "profile") {
-        createWindow({
-          id: "app-profile",
-          title: "Profile, PFP & Persistent Memory",
-          width: 490,
-          height: 450,
-          render: async (body) => {
-            const blobs = await idbAll("blobs").catch(() => []);
-            const blobBytes = blobs.reduce((acc, b) => acc + (b.size || 0), 0);
-            const sess = state.session || { handle: "Guest", uid: "guest", provider: "local" };
-            const pfp = state.memory.profile.pfp;
-            body.innerHTML = `
-              <div class="card">
-                <div class="row" style="align-items:center;">
-                  ${pfp ? `<img src="${escapeAttr(pfp)}" class="pfp-avatar" style="width:52px;height:52px;" />` : `<div class="pfp-avatar" style="width:52px;height:52px;">${escapeHtml(sess.handle.slice(0, 2).toUpperCase())}</div>`}
-                  <div>
-                    <strong>${escapeHtml(sess.handle)}</strong>
-                    <div class="mono">UID: ${escapeHtml(sess.uid)} • ${escapeHtml(sess.provider)}</div>
-                    <div class="mono">Vault: ${state.memory.vaultItems.length} • Blobs: ${(blobBytes / 1024).toFixed(1)} KB</div>
-                  </div>
-                </div>
-                <label>Profile Picture (PFP Upload for Chat)
-                  <input type="file" id="prof-pfp-file" accept="image/*" />
-                </label>
-              </div>
-              <div class="card">
-                <label>Bio
-                  <input type="text" id="prof-bio" value="${escapeAttr(state.memory.profile.bio)}" />
-                </label>
-                <label>Scratchpad Notes
-                  <textarea id="prof-notes" rows="4">${escapeHtml(state.memory.profile.notes)}</textarea>
-                </label>
-                <button class="btn primary" id="prof-save">Save Profile &amp; PFP</button>
-              </div>
-            `;
-            body.querySelector("#prof-pfp-file").onchange = (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              const r = new FileReader();
-              r.onload = () => {
-                state.memory.profile.pfp = r.result;
-                saveMemory();
-                openWindow("profile");
-                toast("PFP updated");
-              };
-              r.readAsDataURL(f);
-            };
-            body.querySelector("#prof-save").onclick = () => {
-              state.memory.profile.bio = body.querySelector("#prof-bio").value;
-              state.memory.profile.notes = body.querySelector("#prof-notes").value;
-              saveMemory();
-              toast("Profile saved");
-            };
-          }
-        });
-      } else if (app === "chat") {
-        createWindow({
-          id: "app-chat",
-          title: "Deskflop Chat — Realtime DB + Local Sync",
-          width: 600,
-          height: 470,
-          render: (body) => {
-            body.innerHTML = `
-              <div class="row" style="align-items:center;">
-                <select id="chat-room" style="max-width:180px;">
-                  <option value="lobby"># lobby</option>
-                  <option value="games"># games</option>
-                  <option value="vault"># vault-drops</option>
-                </select>
-                <span class="pill grow" id="chat-mode">Sync: Checking...</span>
-              </div>
-              <div class="chat-feed" id="chat-feed"></div>
-              <form class="row" id="chat-form">
-                <input type="text" id="chat-input" class="grow" placeholder="Send a message with your PFP..." required />
-                <button class="btn primary" type="submit">Send</button>
-              </form>
-            `;
-            const roomSel = body.querySelector("#chat-room");
-            const feed = body.querySelector("#chat-feed");
-            const modePill = body.querySelector("#chat-mode");
-            roomSel.value = state.chat.room;
-
-            const renderMessages = (msgs) => {
-              feed.innerHTML = "";
-              for (const m of msgs) {
-                const row = document.createElement("div");
-                row.className = "chat-msg";
-                const avatar = m.pfp
-                  ? `<img src="${escapeAttr(m.pfp)}" class="pfp-avatar" />`
-                  : `<div class="pfp-avatar">${escapeHtml((m.senderHandle || "U").slice(0, 2).toUpperCase())}</div>`;
-                row.innerHTML = `${avatar}<div style="min-width:0;flex:1;"><div style="font-size:12px;font-weight:600;">${escapeHtml(m.senderHandle || "User")} <span class="mono">${new Date(m.timestamp || Date.now()).toLocaleTimeString().slice(0, 5)}</span></div><div style="font-size:13px;word-break:break-word;">${escapeHtml(m.text)}</div></div>`;
-                feed.appendChild(row);
-              }
-              feed.scrollTop = feed.scrollHeight;
-            };
-
-            const subscribeRoom = (roomId) => {
-              state.chat.room = roomId;
-              if (state.chat.unsub) { state.chat.unsub(); state.chat.unsub = null; }
-              const localKey = `deskflop_chat_${roomId}`;
-              const localMsgs = JSON.parse(localStorage.getItem(localKey) || "[]");
-              renderMessages(localMsgs);
-
-              if (firebaseReady && fbRtdb && fbAuth?.currentUser) {
-                const rRef = ref(fbRtdb, `chats/rooms/${roomId}/messages`);
-                modePill.textContent = "Sync: Firebase Realtime DB";
-                const cb = (snap) => {
-                  const val = snap.val() || {};
-                  const list = Object.values(val).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-                  localStorage.setItem(localKey, JSON.stringify(list.slice(-80)));
-                  renderMessages(list);
-                };
-                onValue(rRef, cb, () => { modePill.textContent = "Sync: Local / BroadcastChannel"; });
-                state.chat.unsub = () => off(rRef, "value", cb);
-              } else {
-                modePill.textContent = "Sync: Local / BroadcastChannel";
-              }
-            };
-
-            if (!state.chat.channel && typeof BroadcastChannel !== "undefined") {
-              state.chat.channel = new BroadcastChannel("deskflop_chat_v1");
-              state.chat.channel.onmessage = (ev) => {
-                const msg = ev.data;
-                if (!msg || msg.room !== state.chat.room) return;
-                const localKey = `deskflop_chat_${msg.room}`;
-                const list = JSON.parse(localStorage.getItem(localKey) || "[]");
-                if (!list.some(x => x.id === msg.id)) {
-                  list.push(msg);
-                  localStorage.setItem(localKey, JSON.stringify(list.slice(-80)));
-                  if (body.isConnected) renderMessages(list);
-                }
-              };
-            }
-
-            roomSel.onchange = () => subscribeRoom(roomSel.value);
-            subscribeRoom(state.chat.room);
-
-            body.querySelector("#chat-form").onsubmit = async (e) => {
-              e.preventDefault();
-              const inp = body.querySelector("#chat-input");
-              const text = inp.value.trim();
-              if (!text) return;
-              const sess = state.session || { uid: "guest", handle: "Guest" };
-              const msg = {
-                id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                room: state.chat.room,
-                text,
-                senderUid: fbAuth?.currentUser?.uid || sess.uid,
-                senderHandle: sess.handle,
-                pfp: state.memory.profile.pfp || "",
-                timestamp: Date.now()
-              };
-              const localKey = `deskflop_chat_${msg.room}`;
-              const list = JSON.parse(localStorage.getItem(localKey) || "[]");
-              list.push(msg);
-              localStorage.setItem(localKey, JSON.stringify(list.slice(-80)));
-              renderMessages(list);
-              state.chat.channel?.postMessage(msg);
-
-              if (firebaseReady && fbRtdb && fbAuth?.currentUser) {
-                try {
-                  const newRef = push(ref(fbRtdb, `chats/rooms/${msg.room}/messages`));
-                  await set(newRef, msg);
-                } catch {}
-              }
-              inp.value = "";
-            };
-          }
-        });
-      } else if (app === "extractor") {
-        createWindow({
-          id: "app-extractor",
-          title: "File Extractor — Paste to Desktop",
-          width: 560,
-          height: 430,
-          render: (body) => {
-            body.innerHTML = `
-              <div class="dropzone" id="ext-drop">
-                <strong>Drop .zip, .html, .js, .json, .txt, .md, .svg, or images here</strong>
-                <p style="font-size:12px;color:var(--muted);margin-top:6px;">Extracted files are pasted directly onto the desktop base area as runnable OS items.</p>
-                <div style="margin-top:12px;"><input type="file" id="ext-input" multiple /></div>
-              </div>
-              <div class="card" id="ext-log"><span class="mono">Ready to extract.</span></div>
-            `;
-            const drop = body.querySelector("#ext-drop");
-            const input = body.querySelector("#ext-input");
-            const log = body.querySelector("#ext-log");
-            const handleFiles = async (files) => {
-              for (const file of files) {
-                if (file.name.toLowerCase().endsWith(".zip")) {
-                  try {
-                    const buf = await file.arrayBuffer();
-                    const entries = parseZipEntries(buf);
-                    if (!entries.length) throw new Error("No entries found in ZIP");
-                    for (const entry of entries) {
-                      const raw = await inflateEntry(entry);
-                      await ingestExtractedAsset(entry.name, raw, log);
-                    }
-                  } catch (err) {
-                    log.innerHTML += `<div class="mono">ZIP fallback (${escapeHtml(file.name)}): ${escapeHtml(err.message)}</div>`;
-                  }
-                } else {
-                  const buf = await file.arrayBuffer();
-                  await ingestExtractedAsset(file.name, new Uint8Array(buf), log);
-                }
-              }
-            };
-            drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("drag"); };
-            drop.ondragleave = () => drop.classList.remove("drag");
-            drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("drag"); handleFiles(e.dataTransfer.files); };
-            drop.onclick = () => input.click();
-            input.onchange = () => handleFiles(input.files);
-          }
-        });
-      } else if (app === "importer") {
-        createWindow({
-          id: "app-importer",
-          title: "Game Importer — Sandboxed Bundles",
-          width: 540,
-          height: 390,
-          render: (body) => {
-            body.innerHTML = `
-              <div class="card">
-                <strong>Import Playable Game (.html, .htm, or JSON manifest)</strong>
-                <input type="file" id="imp-file" accept=".html,.htm,.json,text/html,application/json" />
-                <label>Or paste HTML / JS game bundle
-                  <textarea id="imp-code" rows="8" placeholder="<!doctype html><html><body>...</body></html>"></textarea>
-                </label>
-                <label>Game Title
-                  <input type="text" id="imp-title" placeholder="My Imported Game" />
-                </label>
-                <div class="row">
-                  <button class="btn primary" id="imp-paste">Paste to Desktop &amp; Run</button>
-                  <button class="btn" id="imp-vault">Save to P2P Vault</button>
-                </div>
-              </div>
-            `;
-            body.querySelector("#imp-file").onchange = async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              const text = await f.text();
-              body.querySelector("#imp-title").value = f.name.replace(/\.(html|htm|json)$/i, "");
-              if (f.name.toLowerCase().endsWith(".json")) {
-                try {
-                  const m = JSON.parse(text);
-                  body.querySelector("#imp-code").value = m.html || `<!doctype html><html><body style="background:#070c16;color:#fff;font-family:sans-serif;padding:24px"><h2>${escapeHtml(m.name || f.name)}</h2><pre>${escapeHtml(JSON.stringify(m, null, 2))}</pre></body></html>`;
-                } catch { body.querySelector("#imp-code").value = text; }
-              } else {
-                body.querySelector("#imp-code").value = text;
-              }
-            };
-            body.querySelector("#imp-paste").onclick = async () => {
-              const title = (body.querySelector("#imp-title").value || "Imported Game").trim() + ".html";
-              const html = body.querySelector("#imp-code").value;
-              if (!html.trim()) return toast("Provide game HTML first");
-              const blobId = `blob-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-              await idbPut("blobs", { id: blobId, text: html, size: html.length });
-              const item = { id: `game-${Date.now()}`, name: title, kind: "game", blobId, content: html };
-              pasteItemToDesktop(item);
-              openDesktopItem(item);
-            };
-            body.querySelector("#imp-vault").onclick = async () => {
-              const title = (body.querySelector("#imp-title").value || "Imported Game").trim() + ".html";
-              const html = body.querySelector("#imp-code").value;
-              if (!html.trim()) return toast("Provide game HTML first");
-              await addToVault({ name: title, kind: "game", content: html, size: html.length });
-              toast(`Saved "${title}" to P2P Vault`);
-            };
-          }
-        });
-      } else if (app === "vault") {
-        createWindow({
-          id: "app-vault",
-          title: "Store & Connected P2P Vault",
-          width: 680,
-          height: 500,
-          render: (body) => {
-            body.innerHTML = `
-              <div class="row">
-                <button class="btn sm primary" id="tab-store">Store Catalog</button>
-                <button class="btn sm" id="tab-vault">My P2P Vault (${state.memory.vaultItems.length})</button>
-                <span class="pill grow" id="p2p-state">P2P: BroadcastChannel Ready • WebRTC ${state.p2p.peerStatus}</span>
-              </div>
-              <div id="vault-view"></div>
-            `;
-            const view = body.querySelector("#vault-view");
-            const renderStore = () => {
-              view.innerHTML = `<div class="grid-2" id="store-grid"></div>`;
-              const grid = view.querySelector("#store-grid");
-              for (const item of STORE_ITEMS) {
-                const card = document.createElement("div");
-                card.className = "card";
-                card.innerHTML = `
-                  <strong>${escapeHtml(item.name)}</strong>
-                  <span class="mono">${item.kind.toUpperCase()} • ${(item.size / 1024).toFixed(1)} KB</span>
-                  <p style="font-size:12px;color:var(--muted);">${escapeHtml(item.desc)}</p>
-                  <div class="row">
-                    <button class="btn sm primary grow" data-install>Install to Vault</button>
-                    <button class="btn sm" data-desktop>Paste</button>
-                  </div>
-                `;
-                card.querySelector("[data-install]").onclick = async () => {
-                  await addToVault(item);
-                  toast(`Installed "${item.name}" into P2P Vault`);
-                  openWindow("vault");
-                };
-                card.querySelector("[data-desktop]").onclick = async () => {
-                  const blobId = `blob-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-                  const payload = item.html || item.content || "";
-                  await idbPut("blobs", { id: blobId, text: payload, size: payload.length });
-                  pasteItemToDesktop({ name: item.name, kind: item.kind, blobId, content: payload });
-                };
-                grid.appendChild(card);
-              }
-            };
-            const renderVault = () => {
-              view.innerHTML = `
-                <div class="card">
-                  <strong>WebRTC Peer-Link Signaling (Manual Offer / Answer)</strong>
-                  <div class="row">
-                    <button class="btn sm" id="rtc-offer">Create Peer Offer</button>
-                    <button class="btn sm" id="rtc-accept">Accept Offer / Create Answer</button>
-                    <button class="btn sm" id="rtc-complete">Apply Answer</button>
-                  </div>
-                  <textarea id="rtc-sdp" rows="3" placeholder="Paste WebRTC SDP invite/answer JSON here..."></textarea>
-                </div>
-                <div class="grid-2" id="vault-grid"></div>
-              `;
-              const grid = view.querySelector("#vault-grid");
-              for (const v of state.memory.vaultItems) {
-                const card = document.createElement("div");
-                card.className = "card";
-                card.innerHTML = `
-                  <strong>${escapeHtml(v.name)}</strong>
-                  <span class="mono">${v.kind} • ${v.size || 0} B</span>
-                  <div class="row">
-                    <button class="btn sm primary" data-run>Run</button>
-                    <button class="btn sm" data-paste>Paste Desktop</button>
-                    <button class="btn sm" data-send>Peer Send</button>
-                  </div>
-                `;
-                card.querySelector("[data-run]").onclick = () => openDesktopItem(v);
-                card.querySelector("[data-paste]").onclick = () => pasteItemToDesktop(v);
-                card.querySelector("[data-send]").onclick = () => sendVaultItemOverP2P(v);
-                grid.appendChild(card);
-              }
-              setupWebRTCControls(view);
-            };
-            body.querySelector("#tab-store").onclick = renderStore;
-            body.querySelector("#tab-vault").onclick = renderVault;
-            renderStore();
-          }
-        });
-      }
-    }
-
-    async function ingestExtractedAsset(name, bytes, logEl) {
-      const lower = name.toLowerCase();
-      const blobId = `blob-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      let kind = "doc", text = "", dataUrl = "";
-      if (/\.(png|jpg|jpeg|gif|webp|svg)$/i.test(lower)) {
-        kind = "image";
-        const mime = lower.endsWith(".svg") ? "image/svg+xml" : "image/png";
-        const b64 = btoa(String.fromCharCode(...bytes));
-        dataUrl = `data:${mime};base64,${b64}`;
-        await idbPut("blobs", { id: blobId, dataUrl, size: bytes.length });
-      } else {
-        text = new TextDecoder().decode(bytes);
-        kind = /\.(html|htm)$/i.test(lower) ? "game" : "doc";
-        await idbPut("blobs", { id: blobId, text, size: bytes.length });
-      }
-      pasteItemToDesktop({ name, kind, blobId, content: text });
-      if (logEl) logEl.innerHTML += `<div class="mono">Extracted &amp; pasted: ${escapeHtml(name)}</div>`;
-    }
-
-    async function addToVault(item) {
-      const blobId = `vault-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const content = item.html || item.content || "";
-      await idbPut("blobs", { id: blobId, text: content, size: content.length });
-      const record = {
-        id: `v-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        name: item.name,
-        kind: item.kind || "app",
-        size: content.length,
-        blobId,
-        content,
-        sharedAt: Date.now()
-      };
-      state.memory.vaultItems.unshift(record);
-      await saveMemory();
-      state.p2p.channel?.postMessage({ type: "vault-share", item: record });
-    }
-
-    // ---------- P2P Vault (BroadcastChannel + WebRTC) ----------
-    function initP2P() {
-      if (typeof BroadcastChannel !== "undefined") {
-        const ch = new BroadcastChannel("deskflop_p2p_vault_v1");
-        ch.onmessage = async (ev) => {
-          const msg = ev.data || {};
-          if (msg.type === "vault-share" && msg.item) {
-            if (!state.memory.vaultItems.some(x => x.id === msg.item.id)) {
-              state.memory.vaultItems.unshift(msg.item);
-              await saveMemory();
-              toast(`P2P Vault received "${msg.item.name}"`);
-            }
-          }
-        };
-        state.p2p.channel = ch;
-      }
-    }
-
-    function sendVaultItemOverP2P(item) {
-      state.p2p.channel?.postMessage({ type: "vault-share", item });
-      if (state.p2p.dataChannel?.readyState === "open") {
-        state.p2p.dataChannel.send(JSON.stringify({ type: "vault-share", item }));
-      }
-      toast(`Broadcasted "${item.name}" to peers`);
-    }
-
-    function setupWebRTCControls(view) {
-      const sdpBox = view.querySelector("#rtc-sdp");
-      const ensurePeer = () => {
-        if (state.p2p.peer) return state.p2p.peer;
-        const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-        pc.ondatachannel = (ev) => {
-          state.p2p.dataChannel = ev.channel;
-          bindDataChannel(ev.channel);
-        };
-        pc.onconnectionstatechange = () => {
-          state.p2p.peerStatus = pc.connectionState;
-          updateVaultPill();
-        };
-        state.p2p.peer = pc;
-        return pc;
-      };
-      const bindDataChannel = (dc) => {
-        dc.onmessage = async (ev) => {
-          const msg = JSON.parse(ev.data);
-          if (msg.type === "vault-share" && msg.item) {
-            state.memory.vaultItems.unshift(msg.item);
-            await saveMemory();
-            toast(`WebRTC received "${msg.item.name}"`);
-          }
-        };
-      };
-      view.querySelector("#rtc-offer").onclick = async () => {
-        const pc = ensurePeer();
-        const dc = pc.createDataChannel("deskflop-vault");
-        state.p2p.dataChannel = dc;
-        bindDataChannel(dc);
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        sdpBox.value = JSON.stringify(pc.localDescription);
-        toast("Peer offer generated");
-      };
-      view.querySelector("#rtc-accept").onclick = async () => {
-        const pc = ensurePeer();
-        const remote = JSON.parse(sdpBox.value);
-        await pc.setRemoteDescription(remote);
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        sdpBox.value = JSON.stringify(pc.localDescription);
-        toast("Peer answer generated");
-      };
-      view.querySelector("#rtc-complete").onclick = async () => {
-        const pc = ensurePeer();
-        await pc.setRemoteDescription(JSON.parse(sdpBox.value));
-        toast("WebRTC peer link applied");
-      };
-    }
-
-    // ---------- Auth, Welcome & Menus ----------
-    function renderSavedMemories() {
-      const wrap = document.getElementById("saved-memories");
-      const list = JSON.parse(localStorage.getItem("deskflop_memory_index") || "[]");
-      if (!list.length) {
-        wrap.innerHTML = `<div class="memory-item"><span class="mono">No prior browser memories yet.</span></div>`;
-        return;
-      }
-      wrap.innerHTML = "";
-      for (const m of list) {
-        const row = document.createElement("div");
-        row.className = "memory-item";
-        row.innerHTML = `<div><strong>${escapeHtml(m.handle)}</strong><div class="mono">${escapeHtml(m.provider)}</div></div><button class="btn sm">Restore</button>`;
-        row.onclick = () => loadMemoryForUser(m.uid, m.handle, m.provider);
-        wrap.appendChild(row);
-      }
-    }
-
-    function wireGateAndMenus() {
-      document.querySelectorAll("[data-gate-tab]").forEach((btn) => {
-        btn.onclick = () => {
-          document.querySelectorAll("[data-gate-tab]").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          const tab = btn.dataset.gateTab;
-          document.getElementById("gate-pane-welcome").style.display = tab === "welcome" ? "flex" : "none";
-          document.getElementById("gate-pane-signin").style.display = tab === "signin" ? "flex" : "none";
-          document.getElementById("gate-pane-signup").style.display = tab === "signup" ? "flex" : "none";
-        };
-      });
-
-      document.getElementById("btn-quick-signin").onclick = () => {
-        document.querySelector('[data-gate-tab="signin"]').click();
-      };
-      document.getElementById("btn-enter-guest").onclick = async () => {
-        if (firebaseReady && fbAuth) {
-          try {
-            const { signInAnonymously } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-            const cred = await signInAnonymously(fbAuth);
-            await loadMemoryForUser(cred.user.uid, "Guest", "guest", "");
-            return;
-          } catch {
-            // Anonymous auth may be disabled in Firebase console; fall back to local guest memory.
-          }
+      // FPS tracker
+      let frames = 0, last = performance.now();
+      const hud = body.querySelector("#fps-hud");
+      const tick = (now) => {
+        if (!document.body.contains(winObj.el)) return;
+        frames++;
+        if (now - last >= 600) {
+          if (hud) hud.textContent = `DESKLOP SS5 • ${ss5.enabled ? "ACTIVE" : "OFF"} • FPS: ${Math.round((frames * 1000) / (now - last))}`;
+          frames = 0; last = now;
         }
-        await loadMemoryForUser("guest-session", "Guest", "guest");
+        requestAnimationFrame(tick);
       };
+      requestAnimationFrame(tick);
+    }
+  });
+}
 
-      document.getElementById("gate-pane-signin").onsubmit = async (e) => {
-        e.preventDefault();
-        const id = document.getElementById("login-identifier").value.trim();
-        const pass = document.getElementById("login-password").value;
-        if (firebaseReady && fbAuth && id.includes("@") && pass) {
-          try {
-            const cred = await signInWithEmailAndPassword(fbAuth, id, pass);
-            await loadMemoryForUser(cred.user.uid, cred.user.displayName || id.split("@")[0], "firebase", cred.user.email || "");
-            return;
-          } catch (err) {
-            toast(`Firebase sign-in fallback: ${err.code || "local"}`);
-          }
-        }
-        const safeId = `local-${id.toLowerCase().replace(/[^a-z0-9_-]/g, "_")}`;
-        await loadMemoryForUser(safeId, id, "local", id.includes("@") ? id : "");
-      };
+function openApp(app) {
+  if (app === "ss5") {
+    createWindow({
+      id: "app-ss5",
+      title: "DESKLOP SS5 — 3D & Game Enhancer",
+      width: 460,
+      height: 430,
+      render: (body) => {
+        const ss5 = state.memory.ss5;
+        body.innerHTML = `
+          <div class="card">
+            <label class="row" style="flex-direction:row;justify-content:space-between;">
+              <strong>Enable DESKLOP SS5 Pipeline</strong>
+              <input type="checkbox" id="ss5-en" style="width:auto;" ${ss5.enabled ? "checked" : ""} />
+            </label>
+            <label>Preset
+              <select id="ss5-preset">
+                <option value="ss5-vivid" ${ss5.preset === "ss5-vivid" ? "selected" : ""}>SS5 Vivid 3D</option>
+                <option value="ss5-hdr" ${ss5.preset === "ss5-hdr" ? "selected" : ""}>SS5 Crisp HDR</option>
+                <option value="ss5-cinema" ${ss5.preset === "ss5-cinema" ? "selected" : ""}>SS5 Cinema Noir</option>
+              </select>
+            </label>
+            <label>Contrast (${ss5.contrast}) <input type="range" id="ss5-c" min="0.8" max="1.6" step="0.02" value="${ss5.contrast}" /></label>
+            <label>Saturation (${ss5.saturate}) <input type="range" id="ss5-s" min="0.6" max="2.0" step="0.02" value="${ss5.saturate}" /></label>
+            <label>Brightness (${ss5.brightness}) <input type="range" id="ss5-b" min="0.8" max="1.4" step="0.02" value="${ss5.brightness}" /></label>
+            <label>Vignette (${ss5.vignette}) <input type="range" id="ss5-v" min="0" max="0.7" step="0.02" value="${ss5.vignette}" /></label>
+            <label class="row" style="flex-direction:row;justify-content:space-between;">
+              <span>Show FPS &amp; SS5 Overlay HUD</span>
+              <input type="checkbox" id="ss5-hud" style="width:auto;" ${ss5.showHud ? "checked" : ""} />
+            </label>
+            <button type="button" class="btn primary" id="ss5-save">Apply &amp; Save to Memory</button>
+          </div>
+        `;
+        body.querySelector("#ss5-preset").onchange = (e) => {
+          const p = e.target.value;
+          if (p === "ss5-vivid") { ss5.contrast = 1.22; ss5.saturate = 1.32; ss5.brightness = 1.07; ss5.vignette = 0.28; }
+          if (p === "ss5-hdr") { ss5.contrast = 1.34; ss5.saturate = 1.18; ss5.brightness = 1.05; ss5.vignette = 0.16; }
+          if (p === "ss5-cinema") { ss5.contrast = 1.28; ss5.saturate = 0.65; ss5.brightness = 0.98; ss5.vignette = 0.45; }
+          openApp("ss5");
+        };
+        body.querySelector("#ss5-save").onclick = () => {
+          ss5.enabled = body.querySelector("#ss5-en").checked;
+          ss5.preset = body.querySelector("#ss5-preset").value;
+          ss5.contrast = Number(body.querySelector("#ss5-c").value);
+          ss5.saturate = Number(body.querySelector("#ss5-s").value);
+          ss5.brightness = Number(body.querySelector("#ss5-b").value);
+          ss5.vignette = Number(body.querySelector("#ss5-v").value);
+          ss5.showHud = body.querySelector("#ss5-hud").checked;
+          applyAppearance();
+          saveMemory();
+          toast("DESKLOP SS5 updated");
+        };
+      }
+    });
+  } else if (app === "chat") {
+    createWindow({
+      id: "app-chat",
+      title: "Realtime Chat",
+      width: 540,
+      height: 480,
+      render: (body) => {
+        body.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <div class="row">
+              <select id="chat-room" style="width:auto;">
+                <option value="lobby">#lobby</option>
+                <option value="games">#games</option>
+                <option value="vault">#vault</option>
+              </select>
+              <button type="button" class="btn" id="chat-pfp-btn">Upload PFP</button>
+              <input type="file" id="chat-pfp-file" accept="image/*" style="display:none;" />
+            </div>
+            <span class="mono" id="chat-mode">Syncing...</span>
+          </div>
+          <div class="chat-feed" id="chat-feed"></div>
+          <form class="row" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Message your friends..." style="flex:1;" required />
+            <button type="submit" class="btn primary">Send</button>
+          </form>
+        `;
+        const roomSel = body.querySelector("#chat-room");
+        const feed = body.querySelector("#chat-feed");
+        const modeEl = body.querySelector("#chat-mode");
+        const pfpBtn = body.querySelector("#chat-pfp-btn");
+        const pfpFile = body.querySelector("#chat-pfp-file");
 
-      document.getElementById("gate-pane-signup").onsubmit = async (e) => {
-        e.preventDefault();
-        const handle = document.getElementById("reg-handle").value.trim() || "Friend";
-        const email = document.getElementById("reg-email").value.trim();
-        const pass = document.getElementById("reg-password").value;
-        if (firebaseReady && fbAuth && email && pass.length >= 6) {
-          try {
-            const cred = await createUserWithEmailAndPassword(fbAuth, email, pass);
-            await updateProfile(cred.user, { displayName: handle });
-            await loadMemoryForUser(cred.user.uid, handle, "firebase", email);
-            return;
-          } catch (err) {
-            toast(`Firebase signup fallback: ${err.code || "local"}`);
-          }
-        }
-        const uid = `local-${handle.toLowerCase().replace(/[^a-z0-9_-]/g, "_")}`;
-        await loadMemoryForUser(uid, handle, "local", email);
-      };
-
-      const sysMenu = document.getElementById("sys-menu");
-      const toggleSys = () => {
-        sysMenu.style.display = sysMenu.style.display === "flex" ? "none" : "flex";
-      };
-      document.getElementById("btn-sys-menu").onclick = (e) => { e.stopPropagation(); toggleSys(); };
-      document.getElementById("btn-launcher").onclick = (e) => { e.stopPropagation(); toggleSys(); };
-      document.getElementById("btn-quick-chat").onclick = (e) => { e.stopPropagation(); openWindow("chat"); };
-      sysMenu.querySelectorAll("[data-open]").forEach((btn) => {
-        btn.onclick = () => { sysMenu.style.display = "none"; openWindow(btn.dataset.open); };
-      });
-      document.getElementById("btn-lock-session").onclick = () => {
-        sysMenu.style.display = "none";
-        renderSavedMemories();
-        document.getElementById("welcome-gate").classList.remove("hidden");
-      };
-      document.getElementById("btn-sign-out").onclick = async () => {
-        sysMenu.style.display = "none";
-        await saveMemory();
-        if (firebaseReady && fbAuth?.currentUser) {
-          try { await signOut(fbAuth); } catch {}
-        }
-        state.session = null;
-        renderSavedMemories();
-        document.getElementById("welcome-gate").classList.remove("hidden");
-        toast("Signed out & memory saved");
-      };
-
-      // Context Menu
-      const ctx = document.getElementById("context-menu");
-      const desk = document.getElementById("desktop");
-      desk.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        ctx.style.left = `${Math.min(window.innerWidth - 210, e.clientX)}px`;
-        ctx.style.top = `${Math.min(window.innerHeight - 240, e.clientY)}px`;
-        ctx.style.display = "flex";
-      });
-      ctx.querySelectorAll("[data-ctx]").forEach((item) => {
-        item.onclick = () => {
-          ctx.style.display = "none";
-          const action = item.dataset.ctx;
-          if (action === "arrange") {
-            state.memory.desktopItems.forEach((it, i) => {
-              it.x = 18 + Math.floor(i / 6) * 104;
-              it.y = 18 + (i % 6) * 102;
-            });
-            renderDesktopIcons();
+        roomSel.value = state.chat.room;
+        pfpBtn.onclick = () => pfpFile.click();
+        pfpFile.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            state.memory.profile.pfp = r.result;
             saveMemory();
-          } else if (action === "lock") {
-            renderSavedMemories();
-            document.getElementById("welcome-gate").classList.remove("hidden");
-          } else {
-            openWindow(action);
+            toast("Chat PFP updated");
+          };
+          r.readAsDataURL(f);
+        };
+
+        const renderList = (arr) => {
+          feed.innerHTML = arr.map((m) => {
+            const pfp = m.pfp
+              ? `<img class="chat-pfp" src="${escapeAttr(m.pfp)}" alt="" />`
+              : `<div class="chat-pfp">${escapeHtml((m.senderHandle || "?")[0].toUpperCase())}</div>`;
+            return `<div class="chat-msg">${pfp}<div><div style="font-size:12px;font-weight:700;">${escapeHtml(m.senderHandle || "Guest")} <span class="mono">${new Date(m.timestamp || Date.now()).toLocaleTimeString()}</span></div><div style="font-size:13px;margin-top:2px;">${escapeHtml(m.text)}</div></div></div>`;
+          }).join("");
+          feed.scrollTop = feed.scrollHeight;
+        };
+
+        const subscribeRoom = (room) => {
+          state.chat.room = room;
+          if (state.chat.unsub) { state.chat.unsub(); state.chat.unsub = null; }
+          const localKey = `deskflop_chat_${room}`;
+          let localMsgs = JSON.parse(localStorage.getItem(localKey) || "[]");
+          renderList(localMsgs);
+          modeEl.textContent = "Local + P2P Channel";
+
+          if (firebaseReady && fbRtdb) {
+            try {
+              const q = query(ref(fbRtdb, `chats/rooms/${room}/messages`), limitToLast(60));
+              const off = onValue(q, (snap) => {
+                const cloud = [];
+                snap.forEach((ch) => cloud.push(ch.val()));
+                const merged = [...localMsgs, ...cloud].reduce((acc, item) => {
+                  if (!item?.id) return acc;
+                  acc.set(item.id, item);
+                  return acc;
+                }, new Map());
+                const sorted = [...merged.values()].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)).slice(-80);
+                localStorage.setItem(localKey, JSON.stringify(sorted));
+                renderList(sorted);
+                modeEl.textContent = "Firebase RTDB Live";
+              }, () => {
+                modeEl.textContent = "RTDB Rules Blocked (Local Active)";
+              });
+              state.chat.unsub = () => off();
+            } catch {
+              modeEl.textContent = "Local Active";
+            }
           }
         };
-      });
-      document.addEventListener("click", (e) => {
-        if (!e.target.closest("#context-menu")) ctx.style.display = "none";
-        if (!e.target.closest("#sys-menu") && !e.target.closest("#btn-sys-menu") && !e.target.closest("#btn-launcher")) {
-          sysMenu.style.display = "none";
-        }
-      });
-    }
 
-    document.getElementById("gate-wp-select").onchange = (e) => {
-      state.memory.settings.customWallpaper = "";
-      state.memory.settings.wallpaperId = e.target.value;
-      applyAppearance();
-    };
-    document.getElementById("reg-handle").addEventListener("input", (e) => {
-      const val = e.target.value.trim() || "Friend Session";
-      document.getElementById("gate-preview-name").textContent = val;
-      if (!state.memory.profile.pfp) document.getElementById("gate-pfp-preview").textContent = val.slice(0, 2).toUpperCase();
-    });
-    document.getElementById("reg-pfp").addEventListener("change", (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        state.memory.profile.pfp = r.result;
-        const el = document.getElementById("gate-pfp-preview");
-        el.innerHTML = `<img src="${r.result}" class="pfp-avatar" style="width:100%;height:100%;border:none;" />`;
-      };
-      r.readAsDataURL(f);
-    });
-    // Boot
-    initP2P();
-    wireGateAndMenus();
-    renderSavedMemories();
-    setInterval(() => {
-      const d = new Date();
-      document.getElementById("clock").textContent = d.toTimeString().slice(0, 5);
-    }, 1000);
-    setInterval(() => {
-      pollFirebaseUpdates();
-    }, 5000);
+        state.chat.channel.onmessage = (ev) => {
+          if (ev.data?.room === state.chat.room) subscribeRoom(state.chat.room);
+        };
+        roomSel.onchange = () => subscribeRoom(roomSel.value);
+        subscribeRoom(state.chat.room);
 
-    if (firebaseReady && fbAuth) {
-      onAuthStateChanged(fbAuth, (user) => {
-        const dot = document.getElementById("auth-dot");
-        const txt = document.getElementById("auth-status-text");
-        dot.classList.remove("warn");
-        txt.textContent = user ? `Firebase: ${user.email || user.uid.slice(0, 6)}` : "Firebase Ready";
-      });
-    } else {
-      document.getElementById("auth-status-text").textContent = "Local Memory Mode";
-    }
-  </script>
+        body.querySelector("#chat-form").onsubmit = async (e) => {
+          e.preventDefault();
+          const inp = body.querySelector("#chat-input");
+          const text = inp.value.trim();
+          if (!text) return;
+          const sess = state.session || { uid: "guest", handle: "Guest" };
+          const msg = {
+            id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            room: state.chat.room,
+            text,
+            senderUid: sess.uid,
+            senderHandle: sess.handle,
+            pfp: state.memory.profile.pfp || "",
+            timestamp: Date.now()
+          };
+          const localKey = `deskflop_chat_${msg.room}`;
+          const list = JSON.parse(localStorage.getItem(localKey) || "[]");
+          list.push(msg);
+          localStorage.setItem(localKey, JSON.stringify(list.slice(-80)));
+          renderList(list);
+          state.chat.channel.postMessage(msg);
+
+          if (firebaseReady && fbRtdb) {
+            try {
+              await set(push(ref(fbRtdb, `chats/rooms/${msg.room}/messages`)), msg);
+            } catch {
+              toast("Sent locally — update RTDB rules in Settings");
+            }
+          }
+          inp.value = "";
+        };
+      }
+    });
+  } else if (app === "extractor") {
+    createWindow({
+      id: "app-extractor",
+      title: "File Extractor",
+      width: 520,
+      height: 380,
+      render: (body) => {
+        body.innerHTML = `
+          <div class="dropzone" id="ext-drop">
+            <strong>Drop .html, .js, .json, .txt, .svg, or image files</strong>
+            <p class="mono" style="margin-top:6px;">Pastes directly onto the desktop base area as runnable items.</p>
+            <input type="file" id="ext-file" multiple style="margin-top:10px;" />
+          </div>
+          <div class="card" id="ext-log"><span class="mono">Waiting for files...</span></div>
+        `;
+        const drop = body.querySelector("#ext-drop");
+        const inp = body.querySelector("#ext-file");
+        const log = body.querySelector("#ext-log");
+        const ingest = async (files) => {
+          for (const f of files) {
+            const isImg = f.type.startsWith("image/");
+            const content = isImg
+              ? `<!doctype html><html><body style="margin:0;background:#050814;display:grid;place-items:center;height:100vh"><img src="${await readDataUrl(f)}" style="max-width:95%;max-height:95%;border-radius:10px"/></body></html>`
+              : f.name.endsWith(".html")
+                ? await f.text()
+                : `<!doctype html><html><body style="margin:0;padding:18px;background:#091122;color:#e2e8f0;font-family:ui-monospace"><h3>${escapeHtml(f.name)}</h3><pre>${escapeHtml((await f.text()).slice(0, 20000))}</pre></body></html>`;
+            state.memory.desktopItems.push({ id: `ext-${Date.now()}-${Math.random().toString(36).slice(2,5)}`, name: f.name, kind: f.name.endsWith(".html") ? "game" : "doc", content });
+            log.innerHTML += `<div class="mono">Extracted → Desktop: ${escapeHtml(f.name)}</div>`;
+          }
+          renderDesktopIcons();
+          saveMemory();
+          toast("Files pasted to desktop");
+        };
+        drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("drag"); };
+        drop.ondragleave = () => drop.classList.remove("drag");
+        drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("drag"); ingest(e.dataTransfer.files); };
+        inp.onchange = () => ingest(inp.files);
+      }
+    });
+  } else if (app === "importer") {
+    createWindow({
+      id: "app-importer",
+      title: "Game Uploader",
+      width: 500,
+      height: 360,
+      render: (body) => {
+        body.innerHTML = `
+          <div class="card">
+            <label>Game Title <input type="text" id="g-name" placeholder="My 3D Game" /></label>
+            <label>Upload HTML/JS Game File <input type="file" id="g-file" accept=".html,.htm,.js" /></label>
+            <label>Or Paste HTML <textarea id="g-html" rows="7" placeholder="<!doctype html>..."></textarea></label>
+            <button type="button" class="btn primary" id="g-save">Install to Desktop &amp; Vault</button>
+          </div>
+        `;
+        body.querySelector("#g-file").onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          body.querySelector("#g-name").value = f.name.replace(/\.(html|htm|js)$/i, "");
+          body.querySelector("#g-html").value = await f.text();
+        };
+        body.querySelector("#g-save").onclick = () => {
+          const name = (body.querySelector("#g-name").value || "Imported Game").trim();
+          const html = body.querySelector("#g-html").value.trim();
+          if (!html) return toast("Provide game HTML first");
+          state.memory.desktopItems.push({ id: `game-${Date.now()}`, name, kind: "game", content: html });
+          state.memory.vaultItems.push({ id: `vault-${Date.now()}`, name, kind: "game", html });
+          renderDesktopIcons();
+          saveMemory();
+          toast(`Installed ${name}`);
+        };
+      }
+    });
+  } else if (app === "vault") {
+    createWindow({
+      id: "app-vault",
+      title: "P2P Vault Store",
+      width: 560,
+      height: 440,
+      render: (body) => {
+        const items = [...STORE_CATALOG, ...state.memory.vaultItems];
+        body.innerHTML = items.map((it, idx) => `
+          <div class="card" style="flex-direction:row;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>${escapeHtml(it.name)}</strong> <span class="mono">(${escapeHtml(it.size || "Local")})</span>
+              <div class="mono">${escapeHtml(it.desc || "Uploaded game")}</div>
+            </div>
+            <button type="button" class="btn primary" data-run="${idx}">Run via P2P</button>
+          </div>
+        `).join("");
+        body.querySelectorAll("[data-run]").forEach((btn) => {
+          btn.onclick = () => {
+            const it = items[Number(btn.dataset.run)];
+            launchGameOrFile(it.name, it.html);
+          };
+        });
+      }
+    });
+  } else if (app === "settings") {
+    createWindow({
+      id: "app-settings",
+      title: "Settings & OS Customizer",
+      width: 540,
+      height: 500,
+      render: (body) => {
+        const s = state.memory.settings;
+        body.innerHTML = `
+          <div class="card">
+            <strong>Wallpapers</strong>
+            <div class="swatch-row" id="wp-swatches"></div>
+            <label>Custom Wallpaper URL <input type="text" id="wp-url" value="${escapeAttr(s.customWallpaper || "")}" /></label>
+            <label>Upload Wallpaper Image <input type="file" id="wp-file" accept="image/*" /></label>
+          </div>
+          <div class="card">
+            <strong>OS Layout</strong>
+            <label>Accent <input type="color" id="wp-accent" value="${escapeAttr(s.accent || "#3b82f6")}" /></label>
+            <label>Dock Position
+              <select id="wp-dock">
+                <option value="bottom" ${s.dockPos === "bottom" ? "selected" : ""}>Bottom</option>
+                <option value="top" ${s.dockPos === "top" ? "selected" : ""}>Top</option>
+              </select>
+            </label>
+            <label>Blur (${s.blur ?? 16}px) <input type="range" id="wp-blur" min="0" max="28" value="${s.blur ?? 16}" /></label>
+            <label>Radius (${s.radius ?? 12}px) <input type="range" id="wp-radius" min="4" max="24" value="${s.radius ?? 12}" /></label>
+            <label>Icon Size (${s.iconSize ?? 46}px) <input type="range" id="wp-icon" min="34" max="64" value="${s.iconSize ?? 46}" /></label>
+            <button type="button" class="btn primary" id="wp-save">Save Appearance</button>
+          </div>
+          <div class="card">
+            <strong>Firebase Realtime Database Rules</strong>
+            <textarea rows="8" readonly class="mono">${escapeHtml(RTDB_RULES_JSON)}</textarea>
+          </div>
+        `;
+        const swRow = body.querySelector("#wp-swatches");
+        WALLPAPER_PRESETS.forEach((p) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "swatch" + (!s.customWallpaper && s.wallpaperId === p.id ? " active" : "");
+          b.style.background = p.css;
+          b.onclick = () => { s.customWallpaper = ""; s.wallpaperId = p.id; applyAppearance(); saveMemory(); openApp("settings"); };
+          swRow.appendChild(b);
+        });
+        body.querySelector("#wp-file").onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          s.customWallpaper = await readDataUrl(f);
+          applyAppearance(); saveMemory(); openApp("settings");
+        };
+        body.querySelector("#wp-save").onclick = () => {
+          s.customWallpaper = body.querySelector("#wp-url").value.trim();
+          s.accent = body.querySelector("#wp-accent").value;
+          s.dockPos = body.querySelector("#wp-dock").value;
+          s.blur = Number(body.querySelector("#wp-blur").value);
+          s.radius = Number(body.querySelector("#wp-radius").value);
+          s.iconSize = Number(body.querySelector("#wp-icon").value);
+          applyAppearance(); saveMemory(); toast("Appearance saved");
+        };
+      }
+    });
+  } else if (app === "profile") {
+    createWindow({
+      id: "app-profile",
+      title: "Profile & PFP",
+      width: 440,
+      height: 360,
+      render: (body) => {
+        const pr = state.memory.profile;
+        body.innerHTML = `
+          <div class="card">
+            <div class="row">
+              ${pr.pfp ? `<img class="chat-pfp" style="width:56px;height:56px" src="${escapeAttr(pr.pfp)}" />` : `<div class="chat-pfp" style="width:56px;height:56px">${escapeHtml((state.session?.handle || "G")[0].toUpperCase())}</div>`}
+              <div><strong>${escapeHtml(state.session?.handle || "Guest")}</strong><div class="mono">${escapeHtml(state.session?.provider || "local")}</div></div>
+            </div>
+            <label>Upload PFP <input type="file" id="pr-pfp" accept="image/*" /></label>
+            <label>Bio <input type="text" id="pr-bio" value="${escapeAttr(pr.bio || "")}" /></label>
+            <button type="button" class="btn primary" id="pr-save">Save Profile</button>
+          </div>
+        `;
+        body.querySelector("#pr-pfp").onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          pr.pfp = await readDataUrl(f);
+          saveMemory(); openApp("profile");
+        };
+        body.querySelector("#pr-save").onclick = () => {
+          pr.bio = body.querySelector("#pr-bio").value.trim();
+          saveMemory(); toast("Profile saved");
+        };
+      }
+    });
+  }
+}
+
+function readDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+function upsertMemoryIndex(session) {
+  const idx = JSON.parse(localStorage.getItem("deskflop_mem_index") || "[]");
+  const next = [{ uid: session.uid, handle: session.handle, provider: session.provider, updatedAt: Date.now() }, ...idx.filter((x) => x.uid !== session.uid)].slice(0, 10);
+  localStorage.setItem("deskflop_mem_index", JSON.stringify(next));
+  renderSavedMemories();
+}
+
+function renderSavedMemories() {
+  const list = document.getElementById("saved-memories");
+  const idx = JSON.parse(localStorage.getItem("deskflop_mem_index") || "[]");
+  if (!idx.length) {
+    list.innerHTML = `<div class="mono">No saved sessions yet.</div>`;
+    return;
+  }
+  list.innerHTML = idx.map((u) => `
+    <div class="mem-item" data-uid="${escapeAttr(u.uid)}" data-handle="${escapeAttr(u.handle)}" data-prov="${escapeAttr(u.provider)}">
+      <div><strong>${escapeHtml(u.handle)}</strong><div class="mono">${escapeHtml(u.provider)}</div></div>
+      <span class="mono">Resume →</span>
+    </div>
+  `).join("");
+  list.querySelectorAll(".mem-item").forEach((el) => {
+    el.onclick = () => loadMemoryForUser(el.dataset.uid, el.dataset.handle, el.dataset.prov);
+  });
+}
+
+async function saveMemory() {
+  if (!state.session) return;
+  const payload = { uid: state.session.uid, handle: state.session.handle, provider: state.session.provider, memory: state.memory, updatedAt: Date.now() };
+  try {
+    localStorage.setItem(`deskflop_mem_${state.session.uid}`, JSON.stringify(payload));
+    await idbPut("memories", payload);
+  } catch {}
+  if (firebaseReady && fbDb && fbAuth?.currentUser) {
+    try {
+      await setDoc(doc(fbDb, "users", fbAuth.currentUser.uid), { handle: state.session.handle, memory: state.memory, updatedAt: Date.now() }, { merge: true });
+    } catch {}
+  }
+}
+
+async function loadMemoryForUser(uid, handle, provider = "local") {
+  state.session = { uid, handle, provider };
+  let loaded = null;
+  try { loaded = JSON.parse(localStorage.getItem(`deskflop_mem_${uid}`) || "null")?.memory || null; } catch {}
+  if (!loaded) {
+    try { loaded = (await idbGet("memories", uid))?.memory || null; } catch {}
+  }
+  state.memory = {
+    settings: { wallpaperId: "abyss", customWallpaper: "", accent: "#3b82f6", blur: 16, dockPos: "bottom", radius: 12, iconSize: 46, ...(loaded?.settings || {}) },
+    ss5: { enabled: true, preset: "ss5-vivid", contrast: 1.22, saturate: 1.32, brightness: 1.07, vignette: 0.28, showHud: true, ...(loaded?.ss5 || {}) },
+    profile: { bio: "Friend on Deskflop OS", notes: "", pfp: "", ...(loaded?.profile || {}) },
+    desktopItems: Array.isArray(loaded?.desktopItems) && loaded.desktopItems.length ? loaded.desktopItems : defaultDesktopItems(),
+    vaultItems: Array.isArray(loaded?.vaultItems) ? loaded.vaultItems : []
+  };
+  upsertMemoryIndex(state.session);
+  applyAppearance();
+  renderDesktopIcons();
+  renderTaskbar();
+  document.getElementById("sys-user").textContent = handle;
+  document.getElementById("sys-meta").textContent = `${provider} • saved`;
+  document.getElementById("welcome-gate").classList.add("hidden");
+  toast(`Welcome back, ${handle}`);
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.().catch(() => toast("Fullscreen unavailable"));
+}
+
+// Wire UI
+document.getElementById("tab-login").onclick = () => {
+  state.authMode = "login";
+  document.getElementById("tab-login").classList.add("active");
+  document.getElementById("tab-signup").classList.remove("active");
+  document.getElementById("auth-submit").textContent = "Enter Deskflop OS";
+};
+document.getElementById("tab-signup").onclick = () => {
+  state.authMode = "signup";
+  document.getElementById("tab-signup").classList.add("active");
+  document.getElementById("tab-login").classList.remove("active");
+  document.getElementById("auth-submit").textContent = "Create & Save Memory";
+};
+document.getElementById("auth-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const handle = document.getElementById("auth-handle").value.trim() || "Friend";
+  const uid = `user_${handle.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
+  if (firebaseReady && fbAuth) {
+    try { await signInAnonymously(fbAuth); } catch {}
+  }
+  await loadMemoryForUser(uid, handle, state.authMode === "signup" ? "account" : "login");
+};
+document.getElementById("btn-guest").onclick = async () => {
+  if (firebaseReady && fbAuth) {
+    try { await signInAnonymously(fbAuth); } catch {}
+  }
+  await loadMemoryForUser("guest_session", "Guest", "guest");
+};
+document.getElementById("btn-fullscreen-gate").onclick = toggleFullscreen;
+document.getElementById("btn-toggle-fs").onclick = toggleFullscreen;
+document.getElementById("btn-sign-out").onclick = () => {
+  state.session = null;
+  document.getElementById("sys-menu").classList.remove("open");
+  document.getElementById("welcome-gate").classList.remove("hidden");
+  renderSavedMemories();
+  toast("Signed out");
+};
+
+const closeMenus = () => document.querySelectorAll(".menu-pop").forEach((m) => m.classList.remove("open"));
+document.getElementById("btn-start").onclick = (e) => {
+  e.stopPropagation();
+  const m = document.getElementById("start-menu");
+  const open = !m.classList.contains("open");
+  closeMenus();
+  if (open) { m.style.left = "16px"; m.style.bottom = state.memory.settings.dockPos === "top" ? "auto" : "76px"; m.style.top = state.memory.settings.dockPos === "top" ? "76px" : "auto"; m.classList.add("open"); }
+};
+document.getElementById("btn-sys-menu").onclick = (e) => {
+  e.stopPropagation();
+  const m = document.getElementById("sys-menu");
+  const open = !m.classList.contains("open");
+  closeMenus();
+  if (open) { m.style.right = "16px"; m.style.left = "auto"; m.style.bottom = state.memory.settings.dockPos === "top" ? "auto" : "76px"; m.style.top = state.memory.settings.dockPos === "top" ? "76px" : "auto"; m.classList.add("open"); }
+};
+document.getElementById("btn-quick-chat").onclick = () => openApp("chat");
+document.getElementById("btn-quick-ss5").onclick = () => openApp("ss5");
+document.getElementById("desktop").oncontextmenu = (e) => {
+  e.preventDefault();
+  const m = document.getElementById("ctx-menu");
+  closeMenus();
+  m.style.left = `${Math.min(window.innerWidth - 250, e.clientX)}px`;
+  m.style.top = `${Math.min(window.innerHeight - 220, e.clientY)}px`;
+  m.style.bottom = "auto";
+  m.classList.add("open");
+};
+document.querySelectorAll(".menu-pop [data-open]").forEach((btn) => {
+  btn.onclick = () => { closeMenus(); openApp(btn.dataset.open); };
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".menu-pop") && !e.target.closest("#taskbar")) closeMenus();
+});
+
+// Boot sequence
+renderSavedMemories();
+applyAppearance();
+renderDesktopIcons();
+const bootFill = document.getElementById("boot-fill");
+const bootStatus = document.getElementById("boot-status");
+const bootScreen = document.getElementById("boot-screen");
+let p = 0;
+const bootIv = setInterval(() => {
+  p += 25;
+  bootFill.style.width = `${p}%`;
+  if (p === 50) bootStatus.textContent = "Loading DESKLOP SS5 shaders...";
+  if (p === 75) bootStatus.textContent = "Syncing Realtime Chat & Memory...";
+  if (p >= 100) {
+    clearInterval(bootIv);
+    setTimeout(() => bootScreen.classList.add("done"), 220);
+  }
+}, 160);
+</script>
 </body>
 </html>
