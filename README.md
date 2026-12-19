@@ -1,6 +1,6 @@
 # DESKFLOP OS REMASTERED 2
 
-<img width="821" height="551" alt="image" src="https://github.com/user-attachments/assets/4da86a08-2602-415e-bf2b-2f30bfb74bed" />
+<img width="293" height="311" alt="image" src="https://github.com/user-attachments/assets/02f17fc8-0569-4fc5-ad72-3fea05202130" />
 
 
 Welcome to Deskflop OS. this is mainly for storing games, talking in chat and playing games through the OS. The main Use of Deskflop OS is probably for school use to just chill and play games. 
