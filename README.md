@@ -9,4 +9,4 @@ This will be updated over time so it gets better and less lag on certain games. 
 
 some things are bugged probably but we will fix them soon!
 
-Created by Williampitcher347-sys- and Gunnerspinner
+Created by Williampitcher347-sys- and GunnerSpinner347
